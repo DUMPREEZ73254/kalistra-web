@@ -32,6 +32,8 @@
   let difficulty = 'Mudah';
   let topic = '';
 
+  const API_URL = 'https://kalistra-api.onrender.com';
+
   // =========================
   // CEK LOGIN SUPABASE
   // =========================
