@@ -64,7 +64,7 @@
       loading = true;
       errorMessage = '';
 
-      const response = await fetch('http://localhost:3000/api/questions');
+      const response = await fetch('https://kalistra-api.onrender.com/api/questions');
 
       if (!response.ok) {
         throw new Error('Gagal mengambil data soal.');
@@ -129,7 +129,7 @@
 
       if (editingId !== null) {
         response = await fetch(
-          `http://localhost:3000/api/questions/${editingId}`,
+          `https://kalistra-api.onrender.com/api/questions/${editingId}`,
           {
             method: 'PUT',
             headers: {
@@ -140,7 +140,7 @@
         );
       } else {
         response = await fetch(
-          'http://localhost:3000/api/questions',
+          'https://kalistra-api.onrender.com/api/questions',
           {
             method: 'POST',
             headers: {
@@ -198,7 +198,7 @@
 
     try {
       const response = await fetch(
-        `http://localhost:3000/api/questions/${id}`,
+        `https://kalistra-api.onrender.com/api/questions/${id}`,
         {
           method: 'DELETE'
         }
