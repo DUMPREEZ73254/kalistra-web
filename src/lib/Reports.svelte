@@ -1,20 +1,24 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
+  import { resultsPath } from './navigation'
   import { ArrowLeft, Check, X, Inbox, LockKeyhole, ChevronRight, Download } from 'lucide'
   import { roster, best, type Summary, type Review } from '../../backend/quiz'
   import { getReview, dateText, statusText, readable } from './api'
   import Icon from './Icon.svelte'
   export let quizzes:Summary[]
   export let initial:string
+  export let detail:string
   export let create:()=>void
-  let selected=initial, details:Review|null=null, busy=false, error=''
+  let details:Review|null=null, busy=false, error=''
   $: options=quizzes.filter(q=>q.status!=='draft')
-  $: quiz=options.find(q=>q.id===selected)??options[0]
+  $: quiz=options.find(q=>q.id===initial)??options[0]
   $: rows=roster.map(name=>{
     const all=quiz?.attempts.filter(a=>a.student===name)??[]
     return {name,all,marks:all.filter(a=>a.submitted),score:best(all),ongoing:all.some(a=>!a.submitted)}
   })
   $: done=rows.filter(row=>row.score!==null)
   $: mean=done.length?Math.round(done.reduce((s,r)=>s+r.score!,0)/done.length):'—'
+  onMount(()=>{if(quiz && detail)void show(quiz.id,detail)})
   async function show(id:string,attempt:string){
     error='';busy=true
     try{details=await getReview(id,attempt);window.scrollTo(0,0)}
@@ -30,12 +34,12 @@
   }
 </script>
 {#if details && quiz}
-  <button class="text-btn back" on:click={()=>details=null}><Icon icon={ArrowLeft} size={17}/> Kembali ke hasil</button>
+  <a class="text-btn back" href={resultsPath(quiz.id)}><Icon icon={ArrowLeft} size={17}/> Kembali ke hasil</a>
   <div class="page-title">
     <div><h1>{details.student} · Percobaan {details.number}</h1>
-      <p>{quiz.title} · Dikumpulkan {dateText(details.submitted!)}</p>
+      <p>{details.title} · Versi {details.edition??1} · Dikumpulkan {dateText(details.submitted!)}</p>
     </div>
-    <div class="class-pill">{details.correct}/{quiz.size} benar · Nilai {details.score}</div>
+    <div class="class-pill">{details.correct}/{details.rows.length} benar · Nilai {details.score}</div>
   </div>
   <section class="panel sheet">
     <table>
@@ -50,6 +54,8 @@
       </tbody>
     </table>
   </section>
+{:else if detail && busy}
+  <div class="panel empty"><div class="spin"></div><p>Memuat pembahasan…</p></div>
 {:else}
   <div class="page-title">
     <div><h1>Hasil Kuis</h1><p>Pilih nilai percobaan untuk melihat jawaban dan kunci.</p></div>
@@ -58,7 +64,7 @@
   {#if quiz}
     <div class="panel segment">
       <div class="field-line"><label for="quiz">Pilih kuis</label><span class={'tag '+quiz.status}>{statusText[quiz.status]}</span></div>
-      <select id="quiz" value={quiz.id} disabled={busy} on:change={e=>{selected=e.currentTarget.value;error=''}}>
+      <select id="quiz" value={quiz.id} disabled={busy} on:change={e=>location.hash=resultsPath(e.currentTarget.value)}>
         {#each options as q}<option value={q.id}>{q.title} · {q.size} soal · {dateText(q.created)}</option>{/each}
       </select>
       <div class="scores">
@@ -77,8 +83,8 @@
           <div class="grow"><strong>{row.name}</strong><small>{row.ongoing?'Sedang mengerjakan':row.marks.length?'Sudah mengumpulkan':'Belum mulai'}</small></div>
           {#if row.marks.length}
             <div class="grades">{#each row.marks as m}
-              <button class="btn secondary" disabled={busy} aria-label={row.name+' percobaan '+m.number+', nilai '+m.score} on:click={()=>show(quiz!.id,m.id)}>
-                Ke-{m.number} · {m.score}<Icon icon={ChevronRight} size={14}/>
+              <button class="btn secondary" disabled={busy} aria-label={row.name+' percobaan '+m.number+', nilai '+m.score} on:click={()=>location.hash=resultsPath(quiz!.id,m.id)}>
+                Ke-{m.number} · {m.score}{#if (quiz.edition??1)>1} · v{m.edition??1}{/if}<Icon icon={ChevronRight} size={14}/>
               </button>
             {/each}</div>
           {/if}

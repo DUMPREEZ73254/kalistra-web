@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Save, Send, Check, Minus, Plus, UsersRound, LockKeyhole, Info, ChevronDown, Shuffle, Layers, ClipboardPenLine } from 'lucide'
+  import { PencilLine, Save, Send, Check, Minus, Plus, UsersRound, LockKeyhole, Info, ChevronDown, Shuffle, Layers, ClipboardPenLine } from 'lucide'
   import { composition, maxSize, packLevel, type Command, type Summary } from '../../backend/quiz'
   import { readable } from './api'
   import Icon from './Icon.svelte'
@@ -7,6 +7,8 @@
   export let copy: boolean
   export let send: (cmd: Command)=>Promise<void>
   export let busy:boolean
+  const revising=!!seed && !copy && seed.status!=='draft'
+  const secondUsed=!!(revising && seed?.attempts.some(a=>a.number===2))
   const requestId=crypto.randomUUID()
   let title=seed?(copy?('Salinan '+seed.title).slice(0,80):seed.title):''
   let packs=seed?[...seed.packs]:[1,2,5]
@@ -26,17 +28,29 @@
     if(!title.trim()){error='Isi nama kuis terlebih dahulu.';nameInput.focus();return}
     const settings={title,packs,size,limit,note}
     try{
+      if(revising && seed){
+        await send({op:'revise',id:seed.id,settings,edition:seed.edition??1})
+        return
+      }
       await send(seed && !copy?{op:'edit',id:seed.id,settings,publish}:{op:'create',settings,publish,requestId})
     }catch(e){error=readable(e)}
   }
 </script>
 
 <div class="page-title">
-  <div><h1>{seed&&!copy?'Edit draf':'Deploy Kuis'}</h1>
-    <p>Atur paket perkalian dan bagikan kuis ke seluruh kelas.</p>
+  <div><h1>{revising?'Ralat kuis':seed&&!copy?'Edit draf':copy?'Duplikat kuis':'Deploy Kuis'}</h1>
+    <p>{revising?'Sesuaikan pengaturan untuk percobaan berikutnya.':'Atur paket perkalian dan bagikan kuis ke seluruh kelas.'}</p>
   </div>
   <div class="class-pill"><Icon icon={UsersRound} size={17}/> Kelas 3 SD <span>·</span> 5 siswa</div>
 </div>
+{#if revising && seed}
+  <div class="revision-hint">
+    <Icon icon={PencilLine} size={19}/>
+    <div><b>Ralat versi {seed.edition??1} · {seed.status==='closed'?'Kuis tetap ditutup':'Kuis tetap aktif'}</b>
+      <p>Soal, jawaban, dan nilai dari percobaan yang sudah dimulai tetap tersimpan. Pengaturan baru berlaku saat siswa memulai percobaan baru.</p>
+    </div>
+  </div>
+{/if}
 <div class="builder">
   <section class="panel maker">
     <h2><Icon icon={ClipboardPenLine} size={21}/> Pengaturan kuis</h2>
@@ -75,9 +89,9 @@
       <fieldset class="field">
         <legend>Kesempatan</legend>
         <div class="switch attempts">
-          {#each [1,2] as n}<button class:chosen={limit===n} aria-pressed={limit===n} on:click={()=>limit=n}>{n} kali</button>{/each}
+          {#each [1,2] as n}<button disabled={n===1&&secondUsed} class:chosen={limit===n} aria-pressed={limit===n} on:click={()=>limit=n}>{n} kali</button>{/each}
         </div>
-        <small>{limit===2?'Nilai tertinggi dipakai.':'Sekali mengumpulkan.'}</small>
+        <small>{secondUsed?'Percobaan kedua sudah dipakai.':limit===2?'Nilai tertinggi dipakai.':'Sekali mengumpulkan.'}</small>
       </fieldset>
     </div>
     <div class="field last">
@@ -110,8 +124,9 @@
     </section>
     <div class="notice"><Icon icon={LockKeyhole} size={17}/><span>Soal dan kunci baru bisa dilihat setelah siswa mengumpulkan jawaban.</span></div>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-    <button class="btn primary full" disabled={busy} on:click={()=>save(true)}><Icon icon={Send} size={18}/>{busy?'Menyimpan…':'Deploy kuis'}</button>
-    <button class="btn secondary full" disabled={busy} on:click={()=>save(false)}><Icon icon={Save} size={18}/> Simpan draf</button>
+    <button class="btn primary full" disabled={busy} on:click={()=>save(true)}><Icon icon={revising?Save:Send} size={18}/>{busy?'Menyimpan…':revising?'Simpan ralat':'Deploy kuis'}</button>
+    {#if !revising}<button class="btn secondary full" disabled={busy} on:click={()=>save(false)}><Icon icon={Save} size={18}/> Simpan draf</button>{/if}
+    {#if seed}<a class={revising?'btn secondary full':'rowcenter text-btn'} href="#/kuis">Batal</a>{/if}
     <small class="center rowcenter"><Icon icon={Layers} size={14}/> Batas saat ini {cap} soal unik</small>
   </aside>
 </div>

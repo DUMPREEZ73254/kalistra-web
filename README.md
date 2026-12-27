@@ -7,12 +7,21 @@ Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di B
 
 ## Mencoba dari awal
 
-1. Buka **Deploy Kuis**, beri nama, pilih paket, jumlah soal dan satu atau dua kesempatan. Catatan bisa dikosongkan. Simpan draf untuk dilanjutkan, atau terbitkan ke semua siswa.
+1. Dari **Dashboard**, pilih **+ Buat kuis** atau buka **Deploy Kuis**. Beri nama, pilih paket, jumlah soal dan satu atau dua kesempatan. Catatan bisa dikosongkan. Simpan draf untuk dilanjutkan, atau terbitkan ke semua siswa.
 2. Di kelas online, buka **Siswa** dan bagikan tautan kelas secara pribadi. Bukalah tautan di perangkat atau profil browser siswa. Di demo gunakan **Coba jadi siswa**.
 3. Pilih salah satu dari lima nama contoh, yaitu Estesti, Dumpreez, Masp, Fizh dan dinda. Sandi prototipe sama persis dengan nama, termasuk huruf besar dan kecil. Pilih **Mulai kuis** dan isi jawaban. **Simpan & keluar** akan mempertahankan percobaan yang sama.
 4. Sesudah semua soal terjawab, pilih **Kumpulkan** lalu konfirmasi. Siswa mendapat nilai, jumlah jawaban benar dan nilai terbaiknya.
 5. Di demo pilih **Kembali ke guru**. Guru membuka **Hasil Kuis** dan memilih salah satu nilai untuk melihat soal, jawaban siswa dan kunci dari percobaan itu. Tombol perbarui ada di bagian atas. CSV berisi nilai setiap percobaan dan nilai terbaik.
 6. Gunakan **Kuis Saya** untuk mengubah draf, menduplikasi, menutup, atau membuka kembali kuis. Penutupan menjeda akses siswa dan tetap menyimpan hasil.
+
+## Dashboard dan perubahan kuis
+
+- Halaman guru menampilkan kuis aktif, draf, jumlah siswa dan rata-rata nilai terbaik per siswa untuk setiap kuis yang sudah dikumpulkan. Progres siswa menunjukkan jumlah kuis aktif yang sudah dikumpulkan minimal sekali. Kuis di Sampah tidak dihitung.
+- Klik **Kelas 3 SD** untuk kembali ke Dashboard. Gunakan nama halaman pada jejak navigasi, tombol Kembali atau Maju di browser, atau simpan alamat halaman. Tautan rincian hasil tetap memerlukan akses guru di kelas yang sama.
+- **Kuis Saya → Ralat kuis** dapat mengubah nama, catatan, paket, jumlah soal dan kesempatan pada kuis aktif atau ditutup tanpa mengganti ID kuis. Siswa yang sedang mengerjakan tetap memakai soal dan petunjuk awal. Percobaan baru mengikuti versi terbaru. Batas kesempatan berlaku pada kuis yang sama dan tidak bisa dikurangi jika siswa sudah memulai percobaan kedua. Perubahan pada kuis yang ditutup tidak membukanya kembali.
+- Versi dan jumlah soal disimpan untuk setiap percobaan. **Hasil Kuis** menampilkan nilai dan pembahasan sesuai versi saat siswa mulai. Percobaan dari sebelum fitur ralat otomatis menggunakan versi 1.
+- **Hapus** memindahkan kuis ke **Sampah** setelah konfirmasi. Siswa tidak bisa membuka atau mengirim kuis selama ada di Sampah. **Urungkan** atau **Sampah → Pulihkan kuis** mengembalikan status, progres dan nilai. Tidak ada penghapusan permanen dari menu ini.
+- Ilustrasi bereaksi terhadap gerakan penunjuk dan fokus kolom formulir. Saat sandi ditampilkan, karakternya memalingkan wajah. Animasi menghormati preferensi pengurangan gerak perangkat.
 
 ## Aturan penilaian
 

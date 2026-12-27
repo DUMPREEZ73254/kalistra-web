@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { newQuiz, apply, review, visible, need, Problem, roster } from '../../backend/quiz'
+import { newQuiz, apply, review, visible, listed, need, Problem, roster } from '../../backend/quiz'
 import type { Command, Result, Role, Student, Quiz, Summary, Review } from '../../backend/quiz'
 
 export type Home = { role:'teacher'|'student'; name:string; code?:string; quizzes:Summary[] }
@@ -61,7 +61,7 @@ export function teacher(){
   sessionStorage.removeItem(studentKey)
 }
 export function cleanUrl(){
-  if(location.protocol!=='file:')history.replaceState(null,'',location.pathname)
+  if(location.protocol!=='file:')history.replaceState(null,'',location.pathname+(location.hash.startsWith('#/')?location.hash:''))
 }
 export async function logout(){
   if(mode()==='student')await request('/logout',{}).catch(()=>{})
@@ -74,7 +74,7 @@ export async function loadHome():Promise<Home>{
   if(!demo())return request<Home>('')
   const role=who()
   return {role:role.role,name:role.role==='student'?role.name:'Guru Demo',quizzes:all()
-    .filter(q=>role.role==='teacher'||q.status!=='draft').map(q=>visible(q,role))}
+    .filter(q=>listed(q,role)).map(q=>visible(q,role))}
 }
 export async function command(cmd:Command):Promise<Result>{
   if(!demo())return request<Result>('/quiz',cmd)

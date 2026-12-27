@@ -5,10 +5,11 @@
   import { Problem, roster } from '../../backend/quiz'
   import Brand from './Brand.svelte'
   import Icon from './Icon.svelte'
-  import Art from './Art.svelte'
+  import SchoolFriends from './SchoolFriends.svelte'
   export let ready: ()=>Promise<void>
   export let localStudent=false
   export let back: ()=>void
+  let looking=false
   let student=!!api.invite()||localStudent, register=false, visible=false, busy=false
   let code=api.invite() || localStorage.getItem('kalistra:invite') || ''
   let name='',email='',password='',error='',info=''
@@ -52,12 +53,12 @@
       <h1>Perkalian jadi<br/>lebih <em>seru.</em></h1>
       <p>Susun kuis, bagikan ke siswa, dan pantau hasil belajar dalam satu kelas.</p>
     </div>
-    <Art/>
+    <div class="login-friends"><SchoolFriends {looking} shy={visible}/></div>
     <div class="cover-foot"><i></i>Kelas 3 SD <span>·</span> Matematika <span>·</span> Perkalian 1–10</div>
   </section>
   <section class="auth-side">
     <div class="auth-panel">
-      <div class="small-brand"><Brand/></div>
+      <div class="small-brand"><Brand/><div class="mobile-friends"><SchoolFriends {looking} shy={visible} compact/></div></div>
       {#if localStudent}
         <button class="text-btn" on:click={back}><Icon icon={ArrowLeft} size={17}/> Kembali ke guru demo</button>
       {/if}
@@ -70,7 +71,7 @@
           <button disabled={busy} class:chosen={student} aria-pressed={student} on:click={()=>select(true)}><Icon icon={BookOpen}/> Siswa</button>
         </div>
       {/if}
-      <form on:submit|preventDefault={login}>
+      <form on:submit|preventDefault={login} on:focusin={e=>looking=e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement} on:focusout={()=>looking=false}>
         {#if student}
           {#if !localStudent}
             <label>Kode kelas<input required placeholder="Kode dari guru" maxlength="18" spellcheck="false" bind:value={code}/></label>

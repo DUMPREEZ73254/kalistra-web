@@ -11,15 +11,20 @@ export type Role = { role: 'teacher' } | { role: 'student'; name: Student }
 export type Mark = {
   id: string; student: Student; number: number; started: string
   submitted: string | null; score: number | null; correct: number | null
+  edition?: number; size?: number
 }
-export type Attempt = Mark & { pairs: Pair[]; answers: Inputs; version: number }
-export type Quiz = Settings & { id: string; status: Status; created: string; attempts: Attempt[] }
+export type Attempt = Mark & { pairs: Pair[]; answers: Inputs; version: number; snapshot?: Settings }
+export type Quiz = Settings & {
+  id: string; status: Status; created: string; attempts: Attempt[]
+  edition?: number; correctedAt?: string; trashedAt?: string
+}
 export type Summary = Omit<Quiz, 'attempts'> & { attempts: Mark[] }
-export type Review = Mark & { rows: { a: number; b: number; answer: number; key: number }[] }
+export type Review = Mark & { title: string; rows: { a: number; b: number; answer: number; key: number }[] }
 export type Command =
   | { op: 'create'; settings: Settings; publish: boolean; requestId: string }
   | { op: 'edit'; id: string; settings: Settings; publish: boolean }
-  | { op: 'close' | 'open' | 'begin'; id: string; expected?: number }
+  | { op: 'revise'; id: string; settings: Settings; edition: number }
+  | { op: 'close' | 'open' | 'begin' | 'trash' | 'restore'; id: string; expected?: number; edition?:number }
   | { op: 'save' | 'submit'; id: string; attempt: string; version: number; answers: Inputs }
 export type Result = { quiz: Summary; attempt?: Attempt }
 export class Problem extends Error {
@@ -91,25 +96,53 @@ export function newQuiz(cmd:Extract<Command,{op:'create'}>,who:Role):Quiz {
   return {...validate(cmd.settings), id:cmd.requestId, status:cmd.publish?'active':'draft',
     created:new Date().toISOString(), attempts:[]}
 }
+export const listed=(q:Quiz,who:Role)=>who.role==='teacher'||(!q.trashedAt&&q.status!=='draft')
+
 export function visible(q:Quiz,who:Role):Summary {
-  need(who.role==='teacher'||q.status!=='draft','Kuis tidak ditemukan.',404)
+  need(listed(q,who),'Kuis tidak ditemukan.',404)
   const {attempts,...info}=q
   return {...info,attempts:attempts
     .filter(a=>who.role==='teacher'||a.student===who.name)
-    .map(({id,student,number,started,submitted,score,correct})=>
-      ({id,student,number,started,submitted,score,correct}))}
+    .map(({id,student,number,started,submitted,score,correct,edition,pairs})=>
+      ({id,student,number,started,submitted,score,correct,edition:edition??1,size:pairs.length}))}
 }
 export function review(q:Quiz,who:Role,id:string):Review {
   need(who.role==='teacher','Hanya guru yang dapat membuka pembahasan.',403)
+  need(!q.trashedAt,'Pulihkan kuis untuk melihat hasil.',409)
   const a=q.attempts.find(t=>t.id===id)
   need(a?.submitted,'Pembahasan tersedia setelah siswa mengumpulkan kuis.',404)
   const mark=visible(q,who).attempts.find(t=>t.id===id)!
-  return {...mark,rows:a.pairs.map(([x,y],i)=>({a:x,b:y,answer:a.answers[i]!,key:x*y}))}
+  return {...mark,title:a.snapshot?.title??q.title,rows:a.pairs.map(([x,y],i)=>({a:x,b:y,answer:a.answers[i]!,key:x*y}))}
 }
 export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>):Result {
   need(cmd.id===q.id,'Kuis tidak ditemukan.',404)
+  if(q.trashedAt)need(who.role==='teacher'&&cmd.op==='restore','Kuis tidak tersedia. Muat ulang daftar kuis.',409)
   if (who.role==='teacher'){
     switch(cmd.op){
+      case 'trash':
+        q.trashedAt=new Date().toISOString()
+        break
+      case 'restore':
+        need(q.trashedAt,'Kuis ini tidak ada di Sampah.',409)
+        delete q.trashedAt
+        break
+      case 'revise': {
+        need(q.status!=='draft','Gunakan edit draf untuk kuis ini.',409)
+        need(cmd.edition===(q.edition??1),'Ada ralat yang lebih baru. Buka kembali kuis sebelum mengedit.',409)
+        const revised=validate(cmd.settings)
+        need(q.attempts.every(a=>a.number<=revised.limit),
+          'Percobaan kedua sudah dimulai. Pertahankan dua kesempatan.',409)
+        // Backfill the settings of attempts created before quiz versioning.
+        const original=validate(q)
+        for(const a of q.attempts){
+          a.snapshot??=original
+          a.edition??=q.edition??1
+        }
+        Object.assign(q,revised)
+        q.edition=cmd.edition+1
+        q.correctedAt=new Date().toISOString()
+        break
+      }
       case 'edit':
         need(q.status==='draft' && typeof cmd.publish==='boolean','Hanya draf yang dapat diubah.',409)
         Object.assign(q,validate(cmd.settings))
@@ -130,13 +163,14 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>):Res
   const active=mine.find(a=>!a.submitted)
   if(cmd.op==='begin'){
     if(active) return {quiz:visible(q,who),attempt:active}
+    need(cmd.edition===undefined || cmd.edition===(q.edition??1),'Guru baru meralat kuis. Muat ulang sebelum memulai.',409)
     need(mine.length < q.limit,'Kesempatan mengerjakan sudah habis.',409)
     need(cmd.expected===mine.length,'Daftar kuis berubah. Muat ulang terlebih dahulu.',409)
     const pairs=generate(q)
     if(mine[0] && JSON.stringify(mine[0].pairs)===JSON.stringify(pairs)) pairs.reverse()
     const attempt:Attempt={id:crypto.randomUUID(),student:who.name,number:mine.length+1,
       started:new Date().toISOString(),submitted:null,score:null,correct:null,
-      pairs,answers:Array(q.size).fill(null),version:0}
+      pairs,answers:Array(q.size).fill(null),version:0,snapshot:validate(q),edition:q.edition??1}
     q.attempts.push(attempt)
     return {quiz:visible(q,who),attempt}
   }
@@ -145,14 +179,14 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>):Res
   need(a,'Pengerjaan tidak ditemukan.',404)
   if(a.submitted && cmd.op==='submit')return {quiz:visible(q,who)}
   need(!a.submitted && a.version===cmd.version,'Jawaban berubah di perangkat lain. Buka kembali kuis.',409)
-  need(Array.isArray(cmd.answers) && cmd.answers.length===q.size && cmd.answers.every(x=>
+  need(Array.isArray(cmd.answers) && cmd.answers.length===a.pairs.length && cmd.answers.every(x=>
     (x===null && cmd.op==='save') || (typeof x==='number' && Number.isInteger(x) && x>=0 && x<=999)),
     'Lengkapi jawaban dengan angka sebelum mengumpulkan.')
   a.answers=[...cmd.answers]
   a.version++
   if(cmd.op==='submit'){
     a.correct=a.pairs.filter(([x,y],i)=>a.answers[i]===x*y).length
-    a.score=Math.round(a.correct*100/q.size)
+    a.score=Math.round(a.correct*100/a.pairs.length)
     a.submitted=new Date().toISOString()
     return {quiz:visible(q,who)}
   }

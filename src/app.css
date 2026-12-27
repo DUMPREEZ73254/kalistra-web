@@ -116,12 +116,12 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);
 .rail .brand{margin:0 11px 50px}
 .rail-caption{margin:0 15px 15px;color:#858ba4;font-size:10px}
 .rail nav{display:grid;gap:7px;margin-bottom:25px}
-.rail nav button,.logout{border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:13px;color:#646984;font-weight:600;font-size:14px}
-.rail nav button:hover,.logout:hover{background:#f6f5fb}
-.rail nav button.active{background:var(--pale);color:#593fd3;font-weight:750}
-.rail nav button.active svg{stroke-width:2.2}
-.rail nav button span{margin-left:auto;background:#f3f4f9;font-size:11px;border-radius:7px;padding:1px 7px}
-.rail nav button.active span{background:white}
+.rail nav :is(button,a),.logout{border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:13px;color:#646984;font-weight:600;font-size:14px}
+.rail nav :is(button,a):hover,.logout:hover{background:#f6f5fb}
+.rail nav :is(button,a).active{background:var(--pale);color:#593fd3;font-weight:750}
+.rail nav :is(button,a).active svg{stroke-width:2.2}
+.rail nav :is(button,a) span{margin-left:auto;background:#f3f4f9;font-size:11px;border-radius:7px;padding:1px 7px}
+.rail nav :is(button,a).active span{background:white}
 .rail-foot{margin-top:auto}
 .demo-box{padding:16px 15px;border:1px solid #e6e3fa;border-radius:15px;background:linear-gradient(125deg,#f6f4ff,#fbfbff);margin-bottom:21px}
 .eyelabel i{background:#8069ed;box-shadow:0 0 0 4px #ebe6ff}

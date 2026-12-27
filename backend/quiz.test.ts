@@ -97,3 +97,62 @@ test('lima tempat terpisah, pembatasan sekali, tutup dan buka kembali',()=>{
   }
   expect(visible(q,teacher).attempts.length).toBe(5)
 })
+
+test('ralat mempertahankan penilaian, versi dan soal yang sudah dimulai, termasuk data lama',()=>{
+  const q=newQuiz(setup({size:10}),teacher)
+  const first=begin(q)
+  delete first.snapshot
+  delete first.edition
+  const values=first.pairs.map(([a,b])=>a*b)
+  apply(q,me,{op:'save',id:q.id,attempt:first.id,version:0,answers:values})
+  const settings={...standard,title:'Tugas revisi',packs:[1,3,7]}
+  const cmd={op:'revise',id:q.id,settings,edition:1} as const
+  expect(()=>apply(q,me,cmd)).toThrow()
+  expect(()=>apply(q,teacher,{...cmd,settings:{...settings,packs:[1]}})).toThrow()
+  apply(q,teacher,cmd)
+  expect(q.status).toBe('active')
+  expect(q.edition).toBe(2)
+  expect(()=>apply(q,teacher,cmd)).toThrow()
+  expect(()=>apply(q,other,{op:'begin',id:q.id,expected:0,edition:1})).toThrow()
+  expect(begin(q).snapshot?.size).toBe(10)
+  expect(begin(q).answers).toEqual(values)
+  expect(visible(q,teacher).attempts[0]?.size).toBe(10)
+  expect(JSON.stringify(visible(q,teacher))).not.toMatch(/answers|pairs|snapshot/)
+  expect(()=>review(q,teacher,first.id)).toThrow()
+  apply(q,me,{op:'submit',id:q.id,attempt:first.id,answers:values,version:1})
+  const old=review(q,teacher,first.id)
+  expect(old.score).toBe(100)
+  expect(old.title).toBe('Kuis 1')
+  expect(old.rows.length).toBe(10)
+  const next=begin(q,me,1)
+  expect(next.pairs.length).toBe(25)
+  expect(next.edition).toBe(2)
+  expect(next.snapshot?.title).toBe('Tugas revisi')
+  expect(()=>apply(q,teacher,{...cmd,edition:2,settings:{...settings,limit:1}})).toThrow()
+  expect(q.limit).toBe(2)
+  apply(q,teacher,{op:'close',id:q.id})
+  apply(q,teacher,{...cmd,edition:2,settings:{...settings,title:'Ralat 2'}})
+  expect(q.status).toBe('closed')
+  expect(review(q,teacher,first.id)).toEqual(old)
+})
+test('sampah bisa dibatalkan dan dipulihkan dengan riwayat lengkap',()=>{
+  for(const state of ['draft','active','closed']){
+    const q=newQuiz(setup({},state!=='draft'),teacher)
+    if(state!=='draft'){
+      const a=begin(q)
+      apply(q,me,{op:'submit',id:q.id,attempt:a.id,version:0,answers:Array(25).fill(10)})
+      begin(q,other)
+      if(state==='closed')apply(q,teacher,{op:'close',id:q.id})
+    }
+    const before=structuredClone(q)
+    expect(()=>apply(q,other,{op:'trash',id:q.id})).toThrow()
+    apply(q,teacher,{op:'trash',id:q.id})
+    expect(visible(q,teacher).trashedAt).toBeTruthy()
+    expect(()=>visible(q,me)).toThrow()
+    expect(()=>begin(q,other)).toThrow()
+    expect(()=>apply(q,other,{op:'restore',id:q.id})).toThrow()
+    expect(()=>apply(q,teacher,{op:'revise',settings:standard,id:q.id,edition:1})).toThrow()
+    apply(q,teacher,{op:'restore',id:q.id})
+    expect(q).toEqual(before)
+  }
+})

@@ -2,7 +2,7 @@ import { Elysia } from 'elysia'
 import { cors } from '@elysia/cors'
 import { createHash, randomBytes } from 'node:crypto'
 import { supabase as db } from './supabase'
-import { apply, newQuiz, review, visible, need, Problem, roster, uuid } from './quiz'
+import { apply, newQuiz, review, visible, listed, need, Problem, roster, uuid } from './quiz'
 import type { Quiz, Command, Role } from './quiz'
 
 const web = 'https://kalistra-web.onrender.com'
@@ -79,7 +79,7 @@ async function home(who:Principal){
   check(error)
   const items:Quiz[]=(data??[]).map(v=>v.data)
   return {role:who.role,name:who.role==='student'?who.name:who.email?.split('@')[0],code:who.code,
-    quizzes:items.filter(q=>who.role==='teacher'||q.status!=='draft').map(q=>visible(q,who))}
+    quizzes:items.filter(q=>listed(q,who)).map(q=>visible(q,who))}
 }
 async function lookup(id:string,owner:string){
   need(uuid(id),'ID kuis tidak valid.')

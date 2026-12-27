@@ -1,0 +1,190 @@
+/* Jalur halaman dan tautan utama */
+.desktop-crumbs,.trail,.trail a{min-width:0}
+.trail,.trail a{display:flex;align-items:center;gap:9px}
+.trail{font-size:13px;color:#6b728b;font-weight:550}
+.trail a,.tabs a,.rail nav a,.stat,.recent-row,.student-progress,.add-quiz{transition:color .18s,background .18s,box-shadow .2s,transform .2s,border-color .18s}
+.trail a{border-radius:6px;padding:5px 3px}
+.trail a:first-child{flex-shrink:0}
+.trail a:hover{color:var(--accent);background:#f7f5ff;text-decoration:underline;text-underline-offset:3px}
+.trail a span,.trail strong,.recent-row b,.welcome-copy h1{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.trail strong{color:var(--ink);font-weight:700}
+.trail>svg{color:#a2a8bc}
+.desktop-crumbs .trail a span,.desktop-crumbs .trail strong{max-width:235px}
+.tools{flex-shrink:0}
+.mobile-crumbs{margin-bottom:12px}
+.mobile-crumbs .trail{width:100%}
+.mobile-crumbs .trail a,.mobile-crumbs .trail strong{padding:0}
+.toast .undo{color:#bdece2;font-weight:700;text-decoration:underline;margin-left:auto}
+.toast .undo:hover{color:white}
+
+/* Ilustrasi interaktif */
+.login-friends{width:125%;margin:2.5vh -12.5%;align-self:center;display:grid;place-items:center;height:clamp(235px,38vh,520px)}
+.login-friends .friends{height:100%;width:100%;max-height:clamp(235px,38vh,520px)}
+.greeting{border-radius:23px;isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;
+  background:radial-gradient(ellipse at 84% 28%,#937eff66,transparent 50%),linear-gradient(116deg,#5038c4,#6650e4 59%,#8270ed);color:white;
+  padding:26px clamp(24px,3vw,44px);box-shadow:0 6px 18px #4920aa0a}
+.greeting:before,.greeting:after{pointer-events:none;z-index:-1;content:'';position:absolute}
+.greeting:before{inset:0;background:radial-gradient(#ffffff42 1px,transparent 1.3px) 0 0/17px 17px;mask-image:linear-gradient(105deg,transparent 14%,black)}
+.greeting:after{border-radius:50%;height:310%;aspect-ratio:1;right:-6%;top:11%;box-shadow:0 0 0 55px #ffffff08,0 0 0 105px #ffffff08;transform:rotate(24deg);border:1px solid #ffffff1f;background:linear-gradient(55deg,#f5e7ff0b,#ffe4ff0f)}
+.welcome-copy{width:56%;position:relative;z-index:1}
+.welcome-copy h1{font-size:clamp(24px,2.45vw,36px);letter-spacing:-.046em;margin:11px 0 5px;line-height:1.36}
+.today{display:flex;align-items:center;gap:8px;font-weight:550;font-size:13px;color:#ede8ff}
+.welcome-copy p{font-size:15px;color:#f0ecff}
+.add-quiz{width:max-content;background:white;color:#5238c3;padding:10px 17px;min-height:41px;margin-top:19px;box-shadow:0 4px 13px #2c258137}
+.add-quiz:hover{transform:translateY(-2px);box-shadow:0 6px 14px #30288244}
+.banner-art{position:absolute;right:3.5%;width:42%;height:97%;bottom:0}
+.banner-art .friends{height:100%}
+.stats-grid,.overview-columns{display:grid;gap:18px;margin-top:21px}
+.stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.overview .panel+.panel{margin-top:0}
+.stat{display:flex;align-items:center;position:relative;gap:14px;padding:20px;min-height:102px;border-radius:17px}
+.stat:hover{box-shadow:0 7px 18px #2925580e;transform:translateY(-2px);border-color:#d7cffb}
+.metric-icon,.mini-book,.delete-icon{display:grid;place-items:center;flex-shrink:0;border-radius:14px;width:44px;height:44px}
+.violet{color:#674bd9;background:#eeeaff}
+.gold{color:#be7520;background:#fff2d9}
+.teal,.mini-book.active{color:#14886a;background:#def8ef}
+.blue{color:#4279d0;background:#e6f0ff}
+.stat span{display:block;font-size:13px;font-weight:550;color:var(--muted)}
+.stat b{display:block;font:800 27px/1.2 var(--title);margin-top:3px;letter-spacing:-.04em}
+.stat>svg{position:absolute;right:13px;top:13px;color:#aaaec4}
+.stat:hover>svg,.recent-row:hover>svg{color:var(--accent)}
+.overview-columns{grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr);gap:21px}
+.activity{padding:23px 25px}
+.activity h2{font-size:17px;gap:9px}
+.activity>.spread{margin-bottom:20px}
+.activity .text-btn{font-size:13px}
+.progress-list>.spread{margin-bottom:6px}
+.progress-list>small{font-size:13px;margin-bottom:13px}
+.student-progress,.recent-row{display:flex;align-items:center;gap:13px;padding:11px 5px;border-radius:10px;font-size:14px}
+.recent-row{padding:15px 6px;position:relative}
+.recent-row+.recent-row:after{position:absolute;content:'';left:6px;right:6px;top:0;height:1px;background:#eeeef5}
+.recent-row>svg{color:#949ab4}
+.recent-row:hover,.student-progress:hover{background:#f7f6ff;color:#5238c3}
+.recent-row small{font-size:12px;margin-top:4px}
+.mini-book{width:40px;height:42px;border-radius:11px}
+.student-progress .avatar{width:36px;height:36px;font-size:14px}
+.student-progress small{font-variant-numeric:tabular-nums;font-weight:600;font-size:12px}
+.track,.track i{display:block;height:6px;border-radius:6px;background:#eff0f7}
+.track{margin-top:7px}
+.track i{background:#8470ef;transition:width .4s ease}
+.first-quiz{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;height:calc(100% - 45px);justify-content:center;padding:8px 2px 25px}
+.first-quiz .paper-art{width:160px;height:auto;margin:0 0 5px;filter:drop-shadow(0 5px 5px #3520920e)}
+.first-quiz p{font-size:14px}
+.first-quiz a{margin-top:3px}
+
+/* Pengaturan versi dan pemulihan kuis */
+.revision-hint{display:flex;align-items:flex-start;gap:12px;color:#4c37b8;border:1px solid #ddd5fb;border-radius:15px;background:#f0edff;padding:17px 20px;margin-bottom:20px;font-size:14px}
+.revision-hint p{margin-top:3px;color:#514e7e}
+.revision-hint svg{margin-top:2px}
+.tags{flex-wrap:wrap}
+.manage button:nth-child(3){margin-left:0}
+.manage .trash-btn{margin-left:auto;color:#ad3e47}
+.manage .trash-btn:hover:not(:disabled){color:#ae313a;background:#fff3f3;border-color:#f6b8b8}
+.tabs .trash-tab{margin-left:auto}
+.tabs .trash-tab.chosen,.tabs .trash-tab:hover{background:#ffeded;color:#a83c48}
+.delete-dialog{width:min(430px,calc(100vw - 30px));padding:26px;color:var(--ink);border:none;border-radius:21px;box-shadow:0 20px 65px #100e452b}
+.delete-dialog::backdrop{background:#18163673;backdrop-filter:blur(4px)}
+.delete-dialog .delete-icon{margin-bottom:17px;background:#ffebea;color:#bb434a}
+.delete-dialog p{margin:10px 0 20px;font-size:14px;line-height:1.6}
+.delete-dialog .action-row{justify-content:flex-end}
+.delete-dialog .danger{background:#bb3a43;color:white}
+.delete-dialog .danger:hover{background:#98242c}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:1210px){
+  .stats-grid,.overview-columns{gap:14px;margin-top:16px}
+  .stat{padding:18px 13px;gap:11px}
+  .metric-icon{width:39px;height:39px}
+  .stat>svg{right:7px;top:8px;width:14px;height:14px}
+  .activity{padding:21px 18px}
+  .overview-columns{grid-template-columns:minmax(0,1.42fr) minmax(305px,1fr)}
+}
+@media(max-width:1080px){
+  .stat{min-height:93px;gap:10px;padding:17px 12px}
+  .stat span{font-size:12px}.stat b{font-size:24px}
+  .stat>svg{display:none}
+  .overview .tag{font-size:11px;padding:5px 7px}
+}
+@media(max-width:975px){
+  .desktop-crumbs{display:none}
+  .rail nav a{white-space:nowrap}
+  .rail nav a span{display:none}
+}
+@media(max-width:840px){
+  .overview-columns{grid-template-columns:minmax(0,1fr)}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat>svg{display:block;top:12px;right:12px}
+  .stat{padding:15px 18px;gap:13px}
+  .rail nav a{flex:1}
+  .greeting{padding:24px}
+  .banner-art{width:43%;right:1%}
+}
+@media(max-width:760px){
+  .small-brand{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 28px}
+  .mobile-friends{width:46%;max-width:172px;flex-shrink:0}
+  .auth-side{padding-top:14px;overflow:hidden}
+  .rail nav a{flex-direction:column;gap:5px;white-space:nowrap}
+  .trail{gap:7px}
+  .greeting{padding:24px 20px}
+  .today{font-size:12px}
+  .welcome-copy p{font-size:14px}
+  .add-quiz{margin-top:16px}
+  .manage .trash-btn{margin-left:0}
+}
+@media(max-width:540px){
+  .trail{font-size:12px;gap:6px}
+  .mobile-crumbs .trail a{gap:4px;min-height:29px}
+  .mobile-crumbs{margin-bottom:10px}
+  .mobile-crumbs .trail>svg{width:11px}
+  .greeting{padding:18px;border-radius:18px;min-height:188px;align-items:flex-start}
+  .welcome-copy{width:100%}
+  .today{font-size:11px}
+  .welcome-copy h1{font-size:23px;margin-top:9px}
+  .welcome-copy p{font-size:13px;max-width:56%;min-height:39px}
+  .add-quiz{font-size:13px;min-height:38px;margin-top:13px;padding:9px 14px}
+  .banner-art{width:51%;right:0;bottom:-2px;height:auto}
+  .banner-art .friends{height:auto}
+  .stats-grid{gap:10px;margin-top:13px}
+  .stat{gap:10px;min-height:81px;padding:12px;border-radius:14px}
+  .stat>svg{display:none}
+  .stat b{font-size:22px}
+  .metric-icon{width:34px;height:34px;border-radius:10px}
+  .metric-icon svg{width:18px}
+  .overview-columns{margin-top:13px}
+  .activity{padding:18px 15px}
+  .activity h2{font-size:16px;gap:7px}
+  .activity .text-btn{font-size:12px}
+  .mini-book{width:32px;height:35px}
+  .recent-row{gap:9px;padding:13px 0}
+  .recent-row small{font-size:11px}
+  .recent-row>svg{display:none}
+  .tabs a{gap:4px;padding:8px 6px}
+  .tabs .trash-tab{margin-left:0}
+  .trash-tab svg{display:none}
+  .revision-hint{font-size:13px;padding:14px}
+  .manage .btn{flex-grow:1;min-height:42px}
+  .delete-dialog{padding:20px}
+  .toast{font-size:13px;gap:6px;padding:12px 13px}
+  .rail nav a{padding:10px 2px}
+}
+@media(max-width:425px){
+  .tabs{justify-content:space-between;gap:2px}
+  .tabs a{font-size:11px;padding:7px 5px}
+}
+@media(max-width:380px){
+  .tabs a span{display:none}
+  .metric-icon{width:30px;height:30px}.stat{padding:10px;gap:7px}
+  .stat span{font-size:11px}
+  .rail nav a{font-size:10px;letter-spacing:-.025em}
+  .banner-art{bottom:7px}
+  .activity h2{font-size:14px}
+  .recent-row small{font-size:10px}
+  .mobile-crumbs .trail{font-size:11px}
+}
+
+@media(max-width:540px){
+  .content>.toast{position:static;width:100%;max-width:none;transform:none;margin-bottom:15px;box-shadow:none}
+  .toast button:last-child{margin-left:auto}
+  .mobile-crumbs .trail a:nth-of-type(2){flex-shrink:0}
+  .mobile-crumbs .trail a:first-child svg{width:16px}
+  .trail strong{max-width:41%}
+}

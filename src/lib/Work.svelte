@@ -93,7 +93,7 @@
       <Icon icon={CircleCheck} size={44}/><h1>Kuis terkumpul!</h1><p>{quiz.title}</p>
       <div class="score">{mark.score}</div>
       <h2>{mark.correct} dari {quiz.size} jawaban benar</h2>
-      <p>Nilai terbaikmu {best(outcome.quiz.attempts)}.{attempt.number<quiz.limit?' Kamu masih bisa mencoba sekali lagi.':' Semua kesempatan sudah digunakan.'}</p>
+      <p>Nilai terbaikmu {best(outcome.quiz.attempts)}.{attempt.number<outcome.quiz.limit?' Kamu masih bisa mencoba sekali lagi.':' Semua kesempatan sudah digunakan.'}</p>
       <button class="btn primary" on:click={()=>finish(outcome)}>Kembali ke kuis <Icon icon={ArrowRight} size={17}/></button>
     </section>
   {:else}
