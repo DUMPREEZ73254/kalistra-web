@@ -1,47 +1,59 @@
-# Svelte + TS + Vite
+# Kalistra LMS
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di Bun, Supabase Auth dan PostgreSQL.
 
-## Recommended IDE Setup
+- [Kelas online](https://kalistra-web.onrender.com/) menggunakan akun guru dan tautan kelas. Guru baru perlu memverifikasi email jika diminta.
+- [Demo lokal](https://kalistra-web.onrender.com/?demo=1) memakai penyimpanan browser yang sama untuk bermain peran sebagai guru dan siswa. Gunakan satu browser dan profil yang sama. Data ini tidak tersinkron ke kelas online.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+## Mencoba dari awal
 
-## Need an official Svelte framework?
+1. Buka **Deploy Kuis**, beri nama, pilih paket, jumlah soal dan satu atau dua kesempatan. Catatan bisa dikosongkan. Simpan draf untuk dilanjutkan, atau terbitkan ke semua siswa.
+2. Di kelas online, buka **Siswa** dan bagikan tautan kelas secara pribadi. Bukalah tautan di perangkat atau profil browser siswa. Di demo gunakan **Coba jadi siswa**.
+3. Pilih salah satu dari lima nama contoh, yaitu Estesti, Dumpreez, Masp, Fizh dan dinda. Sandi prototipe sama persis dengan nama, termasuk huruf besar dan kecil. Pilih **Mulai kuis** dan isi jawaban. **Simpan & keluar** akan mempertahankan percobaan yang sama.
+4. Sesudah semua soal terjawab, pilih **Kumpulkan** lalu konfirmasi. Siswa mendapat nilai, jumlah jawaban benar dan nilai terbaiknya.
+5. Di demo pilih **Kembali ke guru**. Guru membuka **Hasil Kuis** dan memilih salah satu nilai untuk melihat soal, jawaban siswa dan kunci dari percobaan itu. Tombol perbarui ada di bagian atas. CSV berisi nilai setiap percobaan dan nilai terbaik.
+6. Gunakan **Kuis Saya** untuk mengubah draf, menduplikasi, menutup, atau membuka kembali kuis. Penutupan menjeda akses siswa dan tetap menyimpan hasil.
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+## Aturan penilaian
 
-## Technical considerations
+- Satu paket berisi sepuluh faktor dari 1 sampai 10. Faktor kanan menentukan paket. Tidak ada soal dengan urutan angka yang sama persis dalam satu percobaan. Urutan terbalik dihitung sebagai dua bentuk soal berbeda, misalnya 2 × 5 dan 5 × 2. Generator menghindari bentuk terbalik jika ada pilihan lain.
+- Minimal 10 soal. Maksimal 10 untuk satu paket, 20 untuk dua, dan 25 untuk tiga paket atau lebih. Terdapat 1.023 kombinasi paket, termasuk 968 yang mendukung 25 soal. Semua paket terpilih mendapat bagian merata. Sisa dibagi satu per satu mulai dari nomor paket terkecil. Contohnya 25 soal dengan ×1, ×5 dan ×10 mendapat 9, 8 dan 8.
+- Setiap percobaan baru diacak. Melanjutkan percobaan yang belum terkumpul mempertahankan soal yang sama. Nilai adalah persentase benar dibulatkan ke bilangan bulat terdekat. Rata-rata kelas memakai nilai terbaik siswa yang sudah mengumpulkan.
+- Kemudahan paket merupakan aturan prototipe yang bisa dievaluasi bersama guru. Mudah meliputi ×1, ×2, ×5 dan ×10. Sedang meliputi ×3, ×4 dan ×6. Sulit meliputi ×7, ×8 dan ×9. Tanpa soal sulit, label sedang dipakai saat jumlah soal sedang lebih besar daripada mudah. Jika ada soal sulit, label sedang berlaku saat setidaknya separuh soal mudah. Selain itu labelnya sulit.
 
-**Why use this over SvelteKit?**
+## Batas prototipe
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+Kode kelas online dibutuhkan untuk masuk sebagai siswa. Sandi nama hanya cocok untuk data contoh. Semua pemegang kode dapat memilih salah satu dari lima identitas tersebut. Gunakan autentikasi individu sebelum melibatkan siswa sungguhan. Pada demo lokal isi browser bisa diperiksa oleh pengguna perangkat, sehingga hanya gunakan untuk memperagakan alur.
 
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+Pada kelas online API memeriksa identitas guru dari Supabase Auth dan membatasi akses per kelas. Sesi siswa berupa token acak selama 12 jam. Basis data hanya menyimpan hash token. API online membuat soal saat siswa memulai, menghitung nilai, dan membuka rincian hanya kepada guru pemilik kelas setelah percobaan dikumpulkan. Perubahan memakai pemeriksaan revisi untuk mencegah penulisan bersamaan menimpa hasil. Kuis baru tidak bergantung pada tabel questions. Tabel lama tetap tersimpan. Endpoint Bank Soal lama sudah dihentikan.
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+## Pengembangan
 
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
+Gunakan Bun dan dua terminal dari akar proyek.
 
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
+~~~sh
+bun install --frozen-lockfile
+bun run dev
+~~~
 
-**Why include `.vscode/extensions.json`?**
+Demo bisa dipakai tanpa variabel lingkungan. Untuk kelas online lokal, buat berkas .env di akar berisi VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY dan VITE_API_URL=http://localhost:3000. Gunakan alamat http://localhost:5173. Di backend/.env atur SUPABASE_URL dan SUPABASE_SECRET_KEY. Kunci rahasia hanya berada di backend. Jangan unggah kedua berkas konfigurasi itu ke Git.
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+Untuk **proyek Supabase baru**, jalankan migrasi di folder supabase/migrations satu kali. Tabel LMS memakai RLS dan akses server. Proyek Kalistra yang sudah terpasang tidak perlu mengulang migrasi.
 
-**Why enable `allowJs` in the TS template?**
+~~~sh
+cd backend
+bun install --frozen-lockfile
+bun index.ts
+~~~
 
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
+## Verifikasi
 
-**Why is HMR not preserving my local component state?**
+~~~sh
+bun run check
+bun run build
+cd backend
+bun test
+./node_modules/.bin/tsc --noEmit
+~~~
 
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
-```
+Render membangun static site dari akar proyek dengan bun install --frozen-lockfile && bun run build dan menerbitkan dist. Web service API memakai direktori backend, menjalankan bun index.ts dan membaca PORT dari lingkungan. Sesuaikan daftar origin di backend/index.ts saat mengganti domain frontend.

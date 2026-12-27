@@ -1,0 +1,110 @@
+import { supabase } from './supabase'
+import { newQuiz, apply, review, visible, need, Problem, roster } from '../../backend/quiz'
+import type { Command, Result, Role, Student, Quiz, Summary, Review } from '../../backend/quiz'
+
+export type Home = { role:'teacher'|'student'; name:string; code?:string; quizzes:Summary[] }
+const api = (import.meta.env.VITE_API_URL || 'https://kalistra-api.onrender.com').replace(/\/$/,'') + '/api/lms'
+const box='kalistra:local:v1'
+const key='kalistra:mode'
+const studentKey='kalistra:student'
+const mode=()=>sessionStorage.getItem(key)
+export const demo=()=>mode()?.startsWith('demo') ?? false
+const all=():Quiz[]=>JSON.parse(localStorage.getItem(box) || '[]')
+function who():Role {
+  const name=mode()?.split(':')[1] as Student
+  return name && roster.includes(name)?{role:'student',name}:{role:'teacher'}
+}
+export function invite(){
+  const params=new URLSearchParams(location.hash.slice(1))
+  return params.get('kelas')?.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,12)||''
+}
+export function chooseDemo(name?:Student) {
+  sessionStorage.setItem(key,name?'demo:'+name:'demo')
+  sessionStorage.removeItem(studentKey)
+}
+async function auth(){
+  if(mode()==='student')return 'Student '+sessionStorage.getItem(studentKey)
+  const token=(await supabase?.auth.getSession())?.data.session?.access_token
+  if(!token)throw new Problem('Sesi sudah berakhir. Silakan masuk kembali.',401)
+  return 'Bearer '+token
+}
+async function request<T>(path:string,body?:object,withLogin=true):Promise<T>{
+  const headers:Record<string,string>={}
+  if(withLogin)headers.Authorization=await auth()
+  if(body)headers['Content-Type']='application/json'
+  let r:Response
+  try{
+    r=await fetch(api+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,
+      signal:AbortSignal.timeout(65000),cache:'no-store'})
+  }catch { throw new Problem('Server belum terhubung. Periksa internet lalu coba lagi.',503) }
+  const data=await r.json().catch(()=>null)
+  if(!r.ok||!data){
+    if(r.status===401&&withLogin)window.dispatchEvent(new Event('lms-expired'))
+    throw new Problem(data?.message||'Layanan belum siap. Coba lagi sebentar.',r.status)
+  }
+  return data
+}
+export async function enter(code:string,name:string,password:string){
+  const result=await request<{token:string}>('/join',{code,name,password},false)
+  sessionStorage.setItem(key,'student')
+  sessionStorage.setItem(studentKey,result.token)
+  localStorage.setItem('kalistra:invite',code.replace(/[\s-]/g,'').toUpperCase())
+}
+export async function restore(){
+  if(invite())return false
+  if(new URLSearchParams(location.search).get('demo')==='1')chooseDemo()
+  if(demo()||mode()==='student')return true
+  return Boolean((await supabase?.auth.getSession())?.data.session)
+}
+export function teacher(){
+  sessionStorage.setItem(key,'teacher')
+  sessionStorage.removeItem(studentKey)
+}
+export function cleanUrl(){
+  if(location.protocol!=='file:')history.replaceState(null,'',location.pathname)
+}
+export async function logout(){
+  if(mode()==='student')await request('/logout',{}).catch(()=>{})
+  else if(!demo())await supabase?.auth.signOut({scope:'local'})
+  sessionStorage.removeItem(key)
+  sessionStorage.removeItem(studentKey)
+  cleanUrl()
+}
+export async function loadHome():Promise<Home>{
+  if(!demo())return request<Home>('')
+  const role=who()
+  return {role:role.role,name:role.role==='student'?role.name:'Guru Demo',quizzes:all()
+    .filter(q=>role.role==='teacher'||q.status!=='draft').map(q=>visible(q,role))}
+}
+export async function command(cmd:Command):Promise<Result>{
+  if(!demo())return request<Result>('/quiz',cmd)
+  const update=()=>{
+    const list=all(), role=who()
+    let result:Result
+    if(cmd.op==='create'){
+      const found=list.find(q=>q.id===cmd.requestId)
+      const q=found || newQuiz(cmd,role)
+      if(!found)list.unshift(q)
+      result={quiz:visible(q,role)}
+    }else{
+      const q=list.find(t=>t.id===cmd.id)
+      need(q,'Kuis tidak ditemukan.')
+      result=apply(q,role,cmd)
+    }
+    localStorage.setItem(box,JSON.stringify(list))
+    return result
+  }
+  return navigator.locks ? navigator.locks.request(box,update):update()
+}
+export async function getReview(id:string,attempt:string):Promise<Review>{
+  if(!demo())return request<Review>('/review/'+id+'/'+attempt)
+  const q=all().find(t=>t.id===id);need(q,'Kuis tidak ditemukan.')
+  return review(q,who(),attempt)
+}
+export function readable(error:unknown){
+  if(error instanceof Problem)return error.message
+  return 'Ada kendala saat menyimpan perubahan. Silakan coba kembali.'
+}
+export const dateText=(v:string)=>new Date(v).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})
+export const prettyCode=(code:string)=>code.match(/.{1,4}/g)?.join('-')||code
+export const statusText={draft:'Draf',active:'Aktif',closed:'Ditutup'}
