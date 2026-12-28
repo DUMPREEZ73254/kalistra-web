@@ -23,6 +23,15 @@ Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di B
 - **Nilai Saya** menampilkan nilai tiap percobaan, jumlah benar, rata-rata dan nilai terbaik. Hasil hanya mencakup kuis siswa tersebut.
 - **Profilku** menyediakan lima karakter. Pilihan ini disimpan di browser per nama dan mode. Stiker dihitung dari hasil yang sudah dikirim.
 
+## Monitoring dan notifikasi
+
+- Di **Dashboard**, kartu progres menghitung semua kuis yang dibagikan, termasuk yang sudah ditutup. Klik nama siswa dengan kuis yang belum terkumpul atau buka **Monitoring** untuk meninjau satu kuis. Pilih kartu status untuk menyaring daftar. Jumlah soal terisi mengikuti jawaban yang tersimpan. Satu percobaan terkumpul sudah cukup meski siswa sedang mencoba lagi.
+- Lonceng guru menampilkan percakapan dengan pesan baru serta kuis yang masih perlu ditindaklanjuti. Setelah tenggat, siswa yang belum mengumpulkan masuk daftar tindak lanjut lagi meski pernah diingatkan sebelumnya. Progres tidak menunjukkan apakah siswa sedang online.
+- Guru bisa membuka percakapan per siswa atau memilih penerima lewat **Ingatkan siswa**. Saat kuis ditutup, pilih **Tanya kendala**. Periksa nama yang terpilih dan isi pesan sebelum menekan tombol kirim. Sistem mengecek ulang kelompok penerima saat menyimpan. Kuis yang sudah ditutup tetap terkunci.
+- Lonceng siswa memberi tahu tentang kuis baru, perubahan waktu, kuis yang dibuka lagi, dan pesan dari guru. Siswa juga bisa membuka **Hubungi guru** di kartu kuis. Pilih salah satu balasan singkat, lalu tekan **Kirim ke guru**. Siswa bisa meminta bicara langsung bila pilihannya kurang sesuai.
+- Notifikasi hanya muncul di dalam Kalistra. Kelas online diperbarui saat kembali ke halaman, lewat tombol perbarui, dan berkala sekitar 22 detik saat halaman aktif di luar formulir guru. Untuk mencoba dua peran, gunakan [Monitoring demo](https://kalistra-web.onrender.com/?demo=1#/monitoring) dan [siswa demo](https://kalistra-web.onrender.com/?demo=siswa) di dua tab pada profil browser yang sama.
+- Riwayat per kuis dan siswa dibatasi 40 pesan. Saat penuh, pesan lama yang sudah dibaca diganti lebih dahulu. Batas tiap pengirim adalah 8 pesan belum dibaca. Percakapan ikut disimpan saat kuis masuk Sampah dan kembali tersedia saat kuis dipulihkan. Gunakan data contoh dan hindari informasi pribadi karena akun siswa masih memakai sandi prototipe.
+
 ## Tenggat dan penutupan otomatis
 
 Waktu kelas memakai WIB (UTC+7). Tenggat disimpan sebagai waktu UTC pada data kuis. Guru dapat memilih tanggal dan jam, dengan pilihan cepat hari ini, besok atau tujuh hari lagi. Jam awal adalah 23.59 WIB hari ini. Jika waktu itu sudah lewat, formulir memilih hari berikutnya.

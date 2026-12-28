@@ -4,7 +4,8 @@
   import { composition, defaultDue, type Command, type Summary } from '../../backend/quiz'
   import Deadline from './Deadline.svelte'
   import { dateText,dueText,statusText } from './api'
-  import { filters, listPath, type Filter } from './navigation'
+  import { filters, listPath, monitorPath, type Filter } from './navigation'
+  import { ListChecks } from 'lucide'
   import Icon from './Icon.svelte'
   export let quizzes:Summary[]
   export let now:number
@@ -92,6 +93,7 @@
           <button class="btn secondary" disabled={busy} on:click={()=>builder(q)}><Icon icon={Pencil} size={16}/> Edit draf</button>
         {:else}
           <button class="btn primary" disabled={busy} on:click={()=>results(q.id)}><Icon icon={ChartColumn} size={17}/> Lihat hasil</button>
+          <a class="btn secondary" href={monitorPath(q.id)}><Icon icon={ListChecks} size={17}/> Monitoring</a>
           <button class="btn secondary" disabled={busy} on:click={()=>builder(q)}><Icon icon={Pencil} size={16}/> Ralat kuis</button>
           <button class="btn secondary" disabled={busy} on:click={()=>builder(q,true)}><Icon icon={Copy} size={16}/> Duplikat</button>
           {#if q.status==='active'}

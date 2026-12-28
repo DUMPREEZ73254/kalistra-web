@@ -13,6 +13,12 @@
 
   import Student from './lib/Student.svelte'
   import Dashboard from './lib/Dashboard.svelte'
+  import { ListChecks } from 'lucide'
+  import Monitor from './lib/Monitor.svelte'
+  import Messages from './lib/Messages.svelte'
+  import { teacherAlerts } from './lib/monitor'
+  import type { MailCommand } from '../backend/mail'
+  let messages:Messages
   import { teacherPage, breadcrumbs, editorPath, resultsPath, type Filter } from './lib/navigation'
   let filter:Filter='all',detail='',path='',undo=''
   let home:api.Home|null=null, starting=true, error='', notice='', busy=false, refreshing=false
@@ -22,6 +28,7 @@
     {id:'dashboard',text:'Dashboard',icon:LayoutDashboard,href:'#/dashboard'},
     {id:'build',text:'Deploy Kuis',icon:Send,href:'#/deploy'},
     {id:'list',text:'Kuis Saya',icon:Layers,href:'#/kuis'},
+    {id:'monitor',text:'Monitoring',icon:ListChecks,href:'#/monitoring'},
     {id:'results',text:'Hasil Kuis',icon:ChartColumn,href:'#/hasil'},
     {id:'students',text:'Siswa',icon:UsersRound,href:'#/siswa'}
   ]
@@ -32,7 +39,8 @@
   $: availableWithTrash=view?.quizzes??[]
   $: available=availableWithTrash.filter(q=>!q.trashedAt)
   $: current=view?.quizzes.find(q=>q.id===selected)
-  $: crumbs=breadcrumbs(page,filter,seed,copy,page==='results'?current:undefined,detail)
+  $: crumbs=breadcrumbs(page,filter,seed,copy,page==='results'||page==='monitor'?current:undefined,detail)
+  $: unread=teacher?teacherAlerts(available).incoming.length:0
   $: link=home?.code?window.location.origin+'/#kelas='+home.code:''
   function notify(message:string,undoId=''){
     undo=undoId
@@ -138,6 +146,15 @@
     const q=result.quiz
     home={...home,quizzes:home.quizzes.some(t=>t.id===q.id)?home.quizzes.map(t=>t.id===q.id?q:t):[q,...home.quizzes]}
   }
+  async function deliver(cmd:MailCommand){
+    if(busy)throw new Error('busy')
+    const old=version
+    busy=true
+    try{
+      const result=await api.command(cmd)
+      if(old===version)adopt(result)
+    }finally{busy=false}
+  }
   async function send(cmd:Command){
     if(busy)return
     busy=true;error=''
@@ -206,7 +223,7 @@
     if(!result)void refresh()
   }}/>
 {:else if !teacher && view}
-  <Student home={view} {page} {now} {busy} {error} {local} {refreshing} {refresh} {send} {leave} {demoSwitch}/>
+  <Student home={view} {page} {now} {busy} {error} {local} {refreshing} {refresh} {send} {leave} {demoSwitch} {deliver}/>
 {:else}
   <div class="layout">
     <aside class="rail">
@@ -218,6 +235,7 @@
               on:click={e=>{if(busy)e.preventDefault()}}>
               <Icon icon={item.icon} size={19}/>{item.text}
               {#if item.id==='list' && available.length}<span>{available.length}</span>{/if}
+              {#if item.id==='monitor' && unread}<span class="new-mail">{unread}</span>{/if}
             </a>
           {/each}
       </nav>
@@ -241,6 +259,7 @@
         <div class="desktop-crumbs">{@render trail()}</div>
         <div class="mobile"><Brand/></div>
         <div class="tools">
+          <Messages bind:this={messages} quizzes={available} {busy} {deliver}/>
           {#if page!=='build'}<button class="square" disabled={refreshing||busy} title="Perbarui data" aria-label="Perbarui data" on:click={refresh}><span class:turning={refreshing}><Icon icon={RefreshCw} size={17}/></span></button>{/if}
           <div class="profile"><div class="avatar">{home.name.slice(0,1).toUpperCase()}</div>
             <div><strong>{home.name}</strong><small>{teacher?'Guru':'Siswa'}{local?' · Demo':''}</small></div>
@@ -257,6 +276,8 @@
         {#if error}<div class="error" role="alert">{error} <button class="text-btn" on:click={refresh}>Muat ulang</button></div>{/if}
         {#if teacher && page==='dashboard'}
           <Dashboard name={home.name} quizzes={available}/>
+        {:else if teacher && page==='monitor'}
+          {#key path}<Monitor quizzes={available} initial={selected} {busy} talk={(q,names,batch)=>messages.open(q,names,batch)}/>{/key}
         {:else if teacher && page==='build'}
           {#key path}<Builder {now} {seed} {copy} {send} {busy}/>{/key}
         {:else if teacher && page==='results'}

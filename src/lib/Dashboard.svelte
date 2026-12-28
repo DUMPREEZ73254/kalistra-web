@@ -1,7 +1,9 @@
 <script lang="ts">
   import { Plus, ArrowUpRight, ChevronRight, Send, FilePenLine, UsersRound, ChartNoAxesColumn, Layers, ArrowRight, ClipboardList, CalendarDays } from 'lucide'
   import { roster, best, type Summary } from '../../backend/quiz'
-  import { resultsPath, editorPath, listPath } from './navigation'
+  import { resultsPath, editorPath, listPath, monitorPath } from './navigation'
+  import { classActivity } from './monitor'
+  import { BellRing, CircleCheck } from 'lucide'
   import { statusText, dueText } from './api'
   import Icon from './Icon.svelte'
   import SchoolFriends from './SchoolFriends.svelte'
@@ -15,7 +17,16 @@
   $: scores=published.flatMap(q=>roster.map(student=>best(q.attempts.filter(a=>a.student===student)))).filter((n):n is number=>n!==null)
   $: mean=scores.length?Math.round(scores.reduce((s,n)=>s+n,0)/scores.length):'—'
   $: recent=[...quizzes].sort((a,b)=>Date.parse(b.correctedAt??b.created)-Date.parse(a.correctedAt??a.created)).slice(0,4)
-  $: progress=roster.map(student=>({student,count:active.filter(q=>q.attempts.some(a=>a.student===student&&a.submitted)).length}))
+  $: tracked=classActivity(published)
+  $: progress=roster.map(student=>{
+    const missing=tracked.filter(item=>item.missing.some(r=>r.name===student))
+    const incoming=tracked.filter(item=>item.unread.some(r=>r.name===student))
+    return {student,count:published.length-missing.length,missing,incoming}
+  })
+  $: waiting=progress.filter(row=>row.missing.length)
+  $: missingCount=tracked.filter(item=>item.missing.length).length
+  $: incomingCount=tracked.reduce((n,item)=>n+item.unread.length,0)
+  $: focus=tracked.find(item=>item.unread.length)??tracked.find(item=>item.missing.length)
   $: stats=[
     {name:'Kuis aktif',value:active.length,icon:Send,link:listPath('active'),tone:'violet'},
     {name:'Draf kuis',value:drafts.length,icon:FilePenLine,link:listPath('draft'),tone:'gold'},
@@ -43,6 +54,16 @@
       </a>
     {/each}
   </div>
+  {#if focus}
+    <a class="dashboard-watch" class:has-replies={incomingCount>0} href={monitorPath(focus.q.id)}>
+      <span><Icon icon={BellRing} size={20}/></span>
+      <div class="grow">
+        <strong>{incomingCount?incomingCount+' percakapan dengan pesan baru':waiting.length+' siswa masih punya kuis yang belum dikumpulkan'}</strong>
+        <small>{incomingCount?focus.unread.map(r=>r.name).join(', ')+' · '+focus.q.title:waiting.map(r=>r.student).join(', ')+' · '+missingCount+' kuis perlu dicek'}</small>
+      </div>
+      <b>Buka Monitoring <Icon icon={ArrowRight} size={16}/></b>
+    </a>
+  {/if}
   <div class="overview-columns">
     <section class="panel activity">
       <div class="spread"><h2><Icon icon={Layers} size={19}/>Kuis terbaru</h2><a href="#/kuis" class="text-btn">Lihat semua <Icon icon={ArrowRight} size={15}/></a></div>
@@ -71,13 +92,17 @@
     </section>
     <section class="panel activity progress-list">
       <div class="spread"><h2><Icon icon={UsersRound} size={20}/>Progres siswa</h2><a class="text-btn" href="#/siswa">Lihat siswa <Icon icon={ArrowRight} size={15}/></a></div>
-      <small>{active.length?'Kuis aktif yang sudah dikumpulkan':'Belum ada kuis aktif'}</small>
+      <small>{published.length?'Semua kuis yang dibagikan, termasuk yang ditutup':'Belum ada kuis yang dibagikan'}</small>
       {#each progress as row,i}
-        <a href="#/siswa" class="student-progress">
+        {@const target=row.incoming[0]??row.missing[0]}
+        <a href={target?monitorPath(target.q.id):'#/siswa'} class="student-progress">
           <div class={'avatar tint'+i}>{row.student[0]?.toUpperCase()}</div>
           <div class="grow">
-            <div class="spread"><b>{row.student}</b><small>{active.length?row.count+'/'+active.length:'—'}</small></div>
-            <div class="track"><i style:width={(active.length?100*row.count/active.length:0)+'%'}></i></div>
+            <div class="spread"><b>{row.student}</b><small>{published.length?row.count+'/'+published.length:'—'}</small></div>
+            <div class="track"><i style:width={(published.length?100*row.count/published.length:0)+'%'}></i></div>
+            {#if row.incoming.length}<small class="row-alert reply-alert">Pesan baru</small>
+            {:else if row.missing.length}<small class="row-alert">{row.missing.length} kuis belum dikumpulkan</small>
+            {:else if published.length}<small class="row-alert complete"><Icon icon={CircleCheck} size={13}/> Semua terkumpul</small>{/if}
           </div>
         </a>
       {/each}

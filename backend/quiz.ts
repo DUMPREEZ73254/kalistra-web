@@ -1,5 +1,6 @@
 // Domain kuis murni. Server menjalankan semua aturan untuk kelas daring.
 // Mode demo lokal menggunakan aturan yang sama di peramban.
+import { replies, type Mail, type MailCommand, type Message } from './mail'
 export const roster = ['Estesti', 'Dumpreez', 'Masp', 'Fizh', 'dinda'] as const
 export type Student = typeof roster[number]
 export type Level = 'Mudah' | 'Sedang' | 'Sulit'
@@ -11,16 +12,17 @@ export type Role = { role: 'teacher' } | { role: 'student'; name: Student }
 export type Mark = {
   id: string; student: Student; number: number; started: string
   submitted: string | null; score: number | null; correct: number | null
-  edition?: number; size?: number
+  edition?: number; size?: number; answered?:number
 }
 export type Attempt = Mark & { pairs: Pair[]; answers: Inputs; version: number; snapshot?: Settings }
-export type Quiz = Settings & {
+export type Quiz = Settings & Mail & {
   id: string; status: Status; created: string; attempts: Attempt[]
   edition?: number; correctedAt?: string; trashedAt?: string
 }
 export type Summary = Omit<Quiz, 'attempts'> & { attempts: Mark[]; expired?: boolean; manualClosed?:boolean }
 export type Review = Mark & { title: string; rows: { a: number; b: number; answer: number; key: number }[] }
 export type Command =
+  | MailCommand
   | { op: 'create'; settings: Settings; publish: boolean; requestId: string }
   | { op: 'edit'; id: string; settings: Settings; publish: boolean }
   | { op: 'revise'; id: string; settings: Settings; edition: number }
@@ -131,17 +133,21 @@ export function newQuiz(cmd:Extract<Command,{op:'create'}>,who:Role,now=Date.now
   need(typeof cmd.publish==='boolean' && uuid(cmd.requestId),'Permintaan tidak valid.')
   return {...validate(cmd.settings), id:cmd.requestId, status:cmd.publish?'active':'draft',
     dueAt:checkedDue(cmd.settings.dueAt??defaultDue(now),now,cmd.publish),
+    ...(cmd.publish?{notice:{kind:'new' as const,at:new Date(now).toISOString()}}:{}),
     created:new Date(now).toISOString(), attempts:[]}
 }
 export const listed=(q:Quiz,who:Role)=>who.role==='teacher'||(!q.trashedAt&&q.status!=='draft')
 
 export function visible(q:Quiz,who:Role,now=Date.now()):Summary {
   need(listed(q,who),'Kuis tidak ditemukan.',404)
-  const {attempts,...info}=q
-  return atTime({...info,attempts:attempts
+  const {attempts,threads,...info}=q
+  // Never include the rest of the class in a student's response, including command results.
+  const inbox=who.role==='teacher'?threads:threads?.[who.name]?{[who.name]:threads[who.name]}:undefined
+  return atTime({...info,threads:inbox,attempts:attempts
     .filter(a=>who.role==='teacher'||a.student===who.name)
-    .map(({id,student,number,started,submitted,score,correct,edition,pairs})=>
-      ({id,student,number,started,submitted,score,correct,edition:edition??1,size:pairs.length}))},now)
+    .map(({id,student,number,started,submitted,score,correct,edition,pairs,answers})=>
+      ({id,student,number,started,submitted,score,correct,edition:edition??1,size:pairs.length,
+        answered:answers.filter(n=>n!==null).length}))},now)
 }
 export function review(q:Quiz,who:Role,id:string):Review {
   need(who.role==='teacher','Hanya guru yang dapat membuka pembahasan.',403)
@@ -151,9 +157,83 @@ export function review(q:Quiz,who:Role,id:string):Review {
   const mark=visible(q,who).attempts.find(t=>t.id===id)!
   return {...mark,title:a.snapshot?.title??q.title,rows:a.pairs.map(([x,y],i)=>({a:x,b:y,answer:a.answers[i]!,key:x*y}))}
 }
+function mail(q:Quiz,who:Role,cmd:MailCommand,now:number){
+  need(q.status!=='draft','Bagikan kuis terlebih dahulu.',409)
+  const at=new Date(now).toISOString()
+  if(cmd.op==='read'){
+    need(roster.includes(cmd.student) && (who.role==='teacher'||cmd.student===who.name),'Kotak pesan tidak tersedia.',403)
+    const thread=q.threads?.[cmd.student]
+    if(cmd.through){
+      const index=thread?.messages.findIndex(m=>m.id===cmd.through)??-1
+      need(thread && index>=0,'Daftar pesan berubah. Muat ulang terlebih dahulu.',409)
+      // Only acknowledge messages already displayed, even on a concurrent retry.
+      for(const m of thread.messages.slice(0,index+1)){
+        if(m.from!==who.role) m.readAt??=at
+      }
+    }
+    if(who.role==='student' && cmd.noticeAt && cmd.noticeAt===q.notice?.at){
+      q.threads??={}
+      const mine=q.threads[who.name]??={messages:[]}
+      mine.readNotice=cmd.noticeAt
+    }
+    return
+  }
+  let targets:Student[]
+  if(cmd.op==='contact'){
+    need(who.role==='teacher','Hanya guru yang dapat mengirim pengingat.',403)
+    const names=cmd.students
+    need(Array.isArray(names) && names.length>0 && names.length<=roster.length &&
+      names.every(n=>roster.includes(n)) && new Set(names).size===names.length,'Penerima tidak valid.')
+    need(['direct','remind','followup'].includes(cmd.purpose),'Pilih jenis pesan.')
+    if(cmd.purpose==='direct')need(names.length===1,'Pilih satu penerima.')
+    targets=names
+  }else{
+    need(who.role==='student','Hanya siswa yang dapat memberi kabar.',403)
+    need(replies.some(t=>t===cmd.text),'Pilih salah satu balasan.')
+    targets=[who.name]
+  }
+  need(uuid(cmd.requestId) && typeof cmd.text==='string' && cmd.text.trim() && cmd.text.length<=240 &&
+    !cmd.text.includes('\u0000'),'Tulis pesan berisi 1–240 karakter.')
+  const text=cmd.text.trim()
+  const existing=targets.map(n=>q.threads?.[n]?.messages.find(m=>m.id===cmd.requestId))
+  if(existing.some(Boolean)){
+    need(existing.every(m=>m?.from===who.role&&m.text===text),'Pesan berubah. Coba lagi.',409)
+    return
+  }
+  if(cmd.op==='contact' && cmd.purpose!=='direct'){
+    const open=q.status==='active'&&Date.parse(dueOf(q)!)>now
+    need(open===(cmd.purpose==='remind'),'Status kuis berubah. Periksa kembali sebelum mengirim.',409)
+    need(!q.attempts.some(a=>a.submitted&&targets.includes(a.student)),
+      'Ada siswa yang sudah mengumpulkan. Perbarui daftar sebelum mengirim.',409)
+  }
+  for(const n of targets){
+    const history=q.threads?.[n]?.messages??[]
+    const last=history.at(-1)
+    need(!last||last.from!==who.role||last.readAt||last.text!==text,
+      'Pesan yang sama masih belum dibaca.',409)
+    need(history.filter(m=>m.from===who.role&&!m.readAt).length<8,
+      'Tunggu sampai pesan sebelumnya dibaca.',409)
+  }
+  q.threads??={}
+  for(const n of targets){
+    const thread=q.threads[n]??={messages:[]}
+    const message:Message={id:cmd.requestId,from:who.role,at,text}
+    // Bound the history in this five-seat prototype. Never remove an unread message.
+    if(thread.messages.length>=40){
+      const i=thread.messages.findIndex(m=>m.readAt)
+      if(i>=0)thread.messages.splice(i,1)
+    }
+    thread.messages.push(message)
+  }
+}
+
 export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=Date.now()):Result {
   need(cmd.id===q.id,'Kuis tidak ditemukan.',404)
   if(q.trashedAt)need(who.role==='teacher'&&cmd.op==='restore','Kuis tidak tersedia. Muat ulang daftar kuis.',409)
+  if(cmd.op==='read'||cmd.op==='contact'||cmd.op==='reply'){
+    mail(q,who,cmd,now)
+    return {quiz:visible(q,who,now)}
+  }
   if (who.role==='teacher'){
     switch(cmd.op){
       case 'extend': {
@@ -163,6 +243,7 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
         need(Date.parse(next)>Date.parse(before),'Pilih waktu setelah tenggat sebelumnya.')
         q.dueAt=next
         q.status='active'
+        q.notice={kind:'reopened',at:new Date(now).toISOString()}
         break
       }
       case 'trash':
@@ -190,6 +271,7 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
         Object.assign(q,revised)
         q.edition=cmd.edition+1
         q.correctedAt=new Date(now).toISOString()
+        if(due!==previous && q.status==='active')q.notice={kind:'deadline',at:q.correctedAt}
         break
       }
       case 'edit':
@@ -197,12 +279,17 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
         Object.assign(q,validate(cmd.settings),{
           dueAt:checkedDue(cmd.settings.dueAt??q.dueAt??defaultDue(now),now,cmd.publish)
         })
-        if(cmd.publish) q.status='active'
+        if(cmd.publish){
+          q.status='active'
+          q.notice={kind:'new',at:new Date(now).toISOString()}
+        }
         break
       case 'open':
         guardDeadline(q,now)
         need(q.status==='closed','Kuis belum ditutup.',409)
-        q.status='active'; break
+        q.status='active'
+        q.notice={kind:'reopened',at:new Date(now).toISOString()}
+        break
       case 'close':
         guardDeadline(q,now)
         need(q.status==='active','Kuis tidak aktif.',409)

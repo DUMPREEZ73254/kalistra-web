@@ -1,0 +1,205 @@
+/* Pengumpulan dan pengingat */
+.rail nav a .new-mail,.rail nav a.active .new-mail{background:#fce5ef;color:#a92a51}
+.dashboard-watch,.dashboard-watch>b,.row-alert,.monitor-time,.watch-filter span,.watch-state,.monitor-toolbar,.monitor-person,.last-contact b,.reply-chip,.ask-teacher{display:flex;align-items:center;gap:8px}
+.dashboard-watch{border:1px solid #f2dfb6;background:linear-gradient(110deg,#fffbf3,#fffaec);padding:14px 20px;gap:14px;margin-top:19px;border-radius:17px;color:#764510;font-size:14px}
+.dashboard-watch>span,.mail-logo,.mail-tile,.mail-bell,.mail-bell span{display:grid;place-items:center;flex-shrink:0}
+.dashboard-watch>span{width:39px;height:39px;background:#ffefca;color:#b5670e;border-radius:13px}
+.dashboard-watch small{color:#85633c;overflow-wrap:anywhere;margin-top:2px}
+.dashboard-watch>b{font-size:13px;gap:6px}
+.dashboard-watch.has-replies{background:#f0edff;border-color:#e3ddff;color:#5034be}
+.dashboard-watch.has-replies small{color:#564a8e}
+.dashboard-watch.has-replies>span{background:#dfd8ff;color:#5c3bcb}
+.dashboard-watch:hover>b{text-decoration:underline;text-underline-offset:3px}
+.student-progress .row-alert{font-size:12px;color:#975412;margin-top:5px;gap:4px}
+.student-progress .row-alert.complete{color:#158065}
+.student-progress .row-alert.reply-alert{color:#5b3acc}
+.monitor-top,.roster-panel{padding:24px 26px}
+.monitor-time{margin:10px 0 18px;font-size:13px}
+.watch-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.watch-all{--high:#5838c4;--surface:#f2efff}
+.watch-new{--high:#98510f;--surface:#fff4df}
+.watch-started{--high:#275eac;--surface:#e9f3ff}
+.watch-done{--high:#08725a;--surface:#e1f8ee}
+.watch-filter,.watch-state{color:var(--high);background:var(--surface)}
+.watch-filter{padding:15px 16px;border-radius:15px;border:1.5px solid transparent;display:flex;flex-direction:column;justify-content:space-between;gap:9px;text-align:left}
+.watch-filter span{font-size:13px;font-weight:670;line-height:1.4}
+.watch-filter b{font:800 26px/1.2 var(--title);letter-spacing:-.025em}
+.watch-filter:hover{transform:translateY(-2px)}
+.watch-filter[aria-pressed="true"]{border-color:var(--high);box-shadow:inset 0 0 0 .5px var(--high)}
+.monitor-toolbar{gap:16px;margin-bottom:19px}
+.monitor-toolbar p{margin-top:5px;font-size:14px}
+.reply-chip{border-radius:11px;padding:9px 14px;background:#eeeaff;color:#5740c5;font-weight:700;font-size:13px;margin-bottom:15px}
+.reply-chip:hover,.reply-chip[aria-pressed="true"]{background:#e4dfff}
+.monitor-row{display:grid;align-items:center;grid-template-columns:minmax(150px,1.1fr) minmax(165px,1fr) minmax(138px,1fr) 141px;gap:18px;padding:17px 0;border-top:1px solid #ededf4}
+.monitor-person{gap:12px}
+.monitor-person b{font-size:15px;display:block}
+.monitor-person small,.last-contact small,.last-contact p{font-size:12px;margin-top:3px}
+.watch-state{width:fit-content;padding:6px 11px;line-height:1.4;font-weight:690;font-size:12px;gap:6px;border-radius:24px}
+.watch-state i{height:7px;width:7px;flex:none;background:currentColor;border-radius:50%}
+.last-contact b{font-size:13px;gap:5px;font-weight:650;color:#515879}
+.last-contact b.unseen{color:#6446cb}
+.last-contact b.unseen:before,.mail-dot{content:'';display:block;border-radius:50%;height:8px;width:8px;background:#6f4aed}
+.monitor-row .btn{min-height:38px;padding:9px 11px;font-size:13px;gap:7px}
+.monitor-row .respond{background:var(--pale);color:#5538c0;border-color:#dfd6ff}
+.monitor-empty{text-align:center;padding:20px 0 26px}
+.monitor-empty button{margin-top:9px}
+.watch-foot{font-size:12px;border-top:1px solid var(--line);padding-top:15px}
+
+/* Lonceng, daftar kabar, dan percakapan satu siswa dengan guru */
+.mail-bell{position:relative;width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:white;color:#555e81}
+.mail-bell.bell-active,.mail-bell:hover{background:#f2efff;color:#5c40d2;border-color:#e2dafc}
+.mail-bell span{font-size:11px;font-weight:850;position:absolute;top:-7px;right:-7px;min-width:21px;padding:0 4px;height:21px;border:2px solid white;border-radius:18px;background:#d73e5f;color:white;line-height:1}
+.kid .mail-bell{width:41px;height:41px;border-radius:14px}
+.kid .mail-bell.bell-active{background:#fff4cb;color:#854408;border-color:#f5df9a}
+.kid .mail-bell.bell-active svg{fill:#ffd454}
+.kid .mail-bell span{background:#d9365b;font-size:12px}
+.kid .ask-teacher{margin-top:10px;gap:6px;font-size:14px;width:fit-content}
+.mail-box{width:min(475px,calc(100% - 26px));max-width:none;max-height:min(790px,92dvh);border:0;padding:0;border-radius:22px;color:var(--ink);box-shadow:0 24px 80px #221f4b40}
+.mail-box[open]{display:flex;flex-direction:column}
+.mail-box::backdrop{background:#18143866;backdrop-filter:blur(3px)}
+.mail-box.kid-box{border-radius:27px}
+.box-head,.mail-item,.mail-quiz,.mail-choices,.mail-choices button,.bubble small,.mail-box .success{display:flex;align-items:center;gap:12px}
+.box-head{border-bottom:1px solid #ebebf4;padding:19px 21px;flex:none}
+.box-head h2{font-size:19px}
+.box-head small{margin-top:2px;font-size:13px}
+.box-head .square{border-color:transparent;background:#f5f5fa;border-radius:12px;flex-shrink:0;width:35px;height:35px}
+.box-head .square:hover{background:#ece8ff}
+.mail-logo,.mail-tile{border-radius:13px;background:var(--pale);color:#6640cd;width:41px;height:41px}
+.kid-box .box-head{background:linear-gradient(120deg,#eef7ff,#f3f1ff)}
+.kid-box .mail-logo,.mail-tile.sun{background:#fff0bf;color:#985614}
+.kid-box .mail-logo svg{fill:#ffcf36}
+.mail-tile.sea{background:#d9f6eb;color:#087658}
+.box-body{padding:14px 16px 18px;overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+.box-empty{display:grid;justify-items:center;text-align:center;gap:7px;padding:32px 12px;color:#595e85}
+.box-empty svg{color:#6c51d8;margin-bottom:7px}
+.box-empty p{font-size:14px}
+.inbox-more{margin:18px auto 2px;display:flex;justify-content:center;width:fit-content}
+.mail-item{padding:14px 12px;width:100%;border-radius:15px;text-align:left;font-size:15px;overflow-wrap:anywhere}
+.mail-item+.mail-item{margin-top:8px}
+.mail-item.fresh{background:#f3f1ff}
+.mail-item:hover{background:#f7f7fc}
+.mail-item.fresh:hover{background:#edeaff}
+.mail-item .grow>*{display:block}
+.mail-item>svg{color:#8387a3}
+.mail-item small{font-size:12px;margin-top:4px}
+.mail-caption{font-size:12px;color:#5a3ec2;margin-bottom:2px;font-weight:740}
+.mail-item .grow .mail-preview{font-size:14px;color:#505775;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kid-box .mail-caption{font-size:14px;font-weight:850}
+.kid-box .mail-item{font-size:17px}
+.kid-box .mail-item strong{font-weight:900}
+.mail-quiz{position:sticky;top:-14px;z-index:1;background:#f4f2ff;border-radius:14px;padding:12px 14px;color:#533abb;font-size:14px;gap:10px;overflow-wrap:anywhere}
+.mail-quiz small{font-size:12px;margin-top:3px;color:#635989}
+.mail-quiz strong,.mail-item .grow strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kid-box .mail-quiz{font-size:16px}
+.kid-box .mail-quiz .text-btn{background:#6546d9;color:white;min-height:39px;padding:8px 12px;border-radius:12px;font-size:14px;font-weight:860}
+.mail-history{display:flex;flex-direction:column;gap:10px;align-items:flex-start;margin:17px 3px}
+.mail-history>p,.batch-note{font-size:14px;text-align:center;width:100%;margin:5px 0}
+.batch-note{text-align:left;margin:16px 0 12px}
+.bubble{max-width:89%;background:#f1f3fb;border-radius:15px 15px 15px 4px;padding:11px 14px;color:var(--ink)}
+.bubble.own{align-self:flex-end;border-radius:15px 15px 4px;background:#e3f8f1}
+.bubble b{display:block;font-size:12px;color:#5542b7;margin-bottom:3px}
+.bubble p{font-size:14px;color:inherit;white-space:pre-wrap;line-height:1.48}
+.bubble small{color:#58657b;flex-wrap:wrap;gap:4px;font-size:11px;margin-top:5px}
+.bubble.own b,.bubble.own small{color:#237359}
+.kid-box .bubble p{font-size:16px}
+.kid-box .bubble b{font-size:14px}
+.mark-mail{margin:0 5px 14px}
+.mail-compose{border-top:1px solid var(--line);padding:16px 3px 0}
+.mail-compose textarea{margin-top:11px;min-height:98px}
+.mail-compose h3{margin-bottom:10px}
+.kid-box .mail-compose h3{font-size:17px}
+.mail-choices{flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.mail-choices.templates{margin-bottom:6px}
+.mail-choices button{padding:7px 11px;border-radius:10px;border:1px solid #daddef;color:#524d7b;min-height:34px;font-weight:650;font-size:13px;gap:5px}
+.mail-choices button:hover{color:#573fc7;border-color:#a698ed}
+.mail-choices button[aria-pressed="true"]{border-color:#7861ed;color:#5032bd;background:#eeebff}
+.kid-box .mail-choices button{font-size:15px;font-weight:770;padding:9px 12px;border-radius:15px;text-align:left;min-height:42px;flex-grow:1;justify-content:center}
+.kid-box .mail-choices button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px #7861ed}
+.mail-box .send-mail{width:100%;margin-top:13px}
+.kid-box .send-mail{font-size:16px;min-height:46px;border-radius:15px;font-weight:860}
+.mail-box .success,.mail-box .error{margin:12px 3px 0}
+.mail-box .success{font-weight:700;gap:8px}
+@media(min-width:976px) and (max-height:790px){
+  .rail{padding-block:18px 10px}
+  .rail .brand{margin-bottom:27px}
+  .rail nav{gap:4px;margin-bottom:18px}
+  .rail nav a{padding-block:11px}
+  .rail .demo-box{margin-bottom:12px}
+}
+@media(max-height:440px){.mail-quiz{position:static}}
+@media(max-width:1170px){
+  .monitor-row{grid-template-columns:minmax(140px,1fr) 160px minmax(130px,1fr) 130px;gap:10px}
+  .monitor-person{gap:9px}
+  .watch-filter{padding:13px 11px}
+  .watch-filter span{gap:6px}
+  .tools{gap:12px}
+}
+@media(max-width:975px){
+  .rail nav{gap:4px}
+  .rail nav a{flex:1;padding:11px 5px;gap:6px;font-size:13px}
+  .monitor-top,.roster-panel{padding:22px}
+}
+@media(max-width:760px){
+  .rail nav a{font-size:12px}
+  .monitor-row{grid-template-columns:minmax(0,1fr) auto;padding:18px 0;row-gap:12px}
+  .monitor-row .btn,.watch-state{justify-self:end}
+  .watch-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .watch-filter{flex-direction:row;gap:6px;align-items:center}
+  .watch-filter b{font-size:21px}
+  .monitor-toolbar{flex-wrap:wrap}
+  .monitor-toolbar .grow{flex-basis:100%}
+  .dashboard-watch{flex-wrap:wrap;gap:10px;padding:14px}
+  .dashboard-watch>b{width:100%;padding-left:49px}
+}
+@media(max-width:540px){
+  .topbar .tools{gap:6px}
+  .topbar .mail-bell{width:33px;height:33px}
+  .topbar .profile>div:last-child{display:none}
+  .rail nav{gap:3px}
+  .rail nav a{font-size:11px;padding:9px 3px;white-space:normal;line-height:1.2;text-align:center;justify-content:flex-start;gap:5px}
+  .monitor-top,.roster-panel{padding:17px 15px}
+  .watch-filter{flex-direction:column;align-items:flex-start;padding:11px;gap:7px}
+  .watch-filter span{font-size:12px;gap:6px}
+  .watch-filter b{font-size:21px}
+  .watch-state{font-size:11px;padding:6px 9px}
+  .monitor-row .btn{font-size:12px;padding:9px}
+  .monitor-person{gap:7px}
+  .monitor-toolbar h2{font-size:17px}
+  .monitor-time,.monitor-person small,.last-contact small{font-size:11px}
+  .monitor-toolbar p,.monitor-toolbar button{font-size:13px}
+  .dashboard-watch{font-size:13px;margin-top:14px}
+  .dashboard-watch small{font-size:12px}
+  .kid-actions{gap:6px}
+  .kid .mail-bell{width:37px;height:37px;border-radius:11px}
+  .kid-actions .kid-icon{padding:9px}
+  .box-head{padding:14px;gap:9px}
+  .box-head h2,.kid-box .box-head h2{font-size:17px}
+  .box-body{padding:12px 10px 14px}
+  .mail-quiz{top:-12px;padding:11px 10px;gap:7px}
+  .mail-quiz .text-btn{gap:4px}
+  .mail-item{padding:11px 9px;gap:9px}
+  .kid-box .mail-item{font-size:16px}
+  .kid-box .mail-choices button{padding:9px 10px;font-size:14px}
+  .mail-tile{width:33px;height:33px;border-radius:11px}
+}
+@media(max-width:451px){
+  .rail nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .rail nav a{flex-direction:row;padding:9px 2px;justify-content:center;font-size:11px;gap:5px}
+  .rail nav a svg{width:16px;height:16px}
+  .monitor-row{grid-template-columns:1fr auto}
+  .monitor-person .avatar{width:29px;height:29px}
+  .kid-header .brand{font-size:20px;gap:7px}
+  .kid-actions .kid-icon{gap:5px;font-size:12px}
+}
+@media(max-width:385px){
+  .watch-state{max-width:104px;font-size:10px}
+  .watch-filter span svg{display:none}
+  .monitor-row{gap:8px}
+  .last-contact b{font-size:12px}
+  .monitor-person small{font-size:10px}
+  .monitor-top,.roster-panel{padding:14px 12px}
+  .mail-quiz>svg{display:none}
+  .mail-box .mail-item>svg{display:none}
+  .kid .kid-toolbar{gap:9px}
+  .kid-actions .kid-icon:last-child{font-size:0;gap:0}
+}

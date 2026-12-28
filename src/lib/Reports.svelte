@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { resultsPath } from './navigation'
+  import { resultsPath, monitorPath } from './navigation'
+  import { ListChecks } from 'lucide'
   import { ArrowLeft, Check, X, Inbox, LockKeyhole, ChevronRight, Download } from 'lucide'
   import { roster, best, type Summary, type Review } from '../../backend/quiz'
   import { getReview, dateText, dueText, statusText, readable } from './api'
@@ -75,7 +76,7 @@
       </div>
     </div>
     <div class="panel segment">
-      <h2>Hasil per siswa</h2>
+      <div class="spread"><h2>Hasil per siswa</h2><a class="text-btn" href={monitorPath(quiz.id)}><Icon icon={ListChecks} size={17}/> Monitoring</a></div>
       <p class="hint"><Icon icon={LockKeyhole} size={15}/> Pembahasan terbuka per percobaan sesudah dikumpulkan.</p>
       {#if error}<p role="alert" class="error">{error}</p>{/if}
       {#each rows as row,i}

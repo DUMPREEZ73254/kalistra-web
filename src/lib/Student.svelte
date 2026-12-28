@@ -7,6 +7,12 @@
   import Icon from './Icon.svelte'
   import Buddy from './Buddy.svelte'
   import Sky from './Sky.svelte'
+  import Messages from './Messages.svelte'
+  import type { MailCommand } from '../../backend/mail'
+  import type { Student } from '../../backend/quiz'
+  import { MessageCircle } from 'lucide'
+  export let deliver:(cmd:MailCommand)=>Promise<void>
+  let messages:Messages
 
   export let home:Home
   export let page:string
@@ -123,6 +129,9 @@
       <p>{progress?.size??q.size} soal · {q.packs.map(n=>'×'+n).join(', ')}</p>
       <p class="lesson-due"><Icon icon={CalendarClock} size={15}/>{closedNow?'Tenggat':'Kirim sebelum'} {dueText(q.dueAt)}</p>
       {#if q.note}<p class="teacher-note"><b>Pesan guru</b> {q.note}</p>{/if}
+      <button class="kid-link ask-teacher" disabled={busy} on:click={()=>messages.open(q,[home.name as Student])}>
+        <Icon icon={MessageCircle} size={16}/>{q.threads?.[home.name as Student]?.messages.length?'Pesan dengan guru':'Hubungi guru'}
+      </button>
       {#if progress && (progress.edition??1)!==(q.edition??1)}<p>Kamu melanjutkan versi {progress.edition??1} dengan {progress.size} soal.</p>{/if}
     </div>
     <div class="lesson-action">
@@ -148,6 +157,7 @@
         {/each}
       </nav>
       <div class="kid-actions">
+        <Messages bind:this={messages} quizzes={all} student={home.name as Student} {busy} {deliver} {begin}/>
         <button aria-label="Perbarui kuis" class="kid-icon" on:click={refresh} disabled={busy||refreshing}><span class:turning={refreshing}><Icon icon={RefreshCw} size={18}/></span></button>
         <button class="kid-icon" on:click={leave} disabled={busy}><Icon icon={LogOut} size={17}/> Keluar</button>
       </div>

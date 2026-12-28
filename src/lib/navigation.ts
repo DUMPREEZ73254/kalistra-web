@@ -4,6 +4,7 @@ export const filters={all:'Semua',active:'Aktif',draft:'Draf',closed:'Ditutup',t
 export type Filter=keyof typeof filters
 export const listPath=(tab:Filter)=>tab==='all'?'#/kuis':'#/kuis/'+tab
 export const resultsPath=(id:string,attempt='')=>'#/hasil/'+id+(attempt?'/'+attempt:'')
+export const monitorPath=(id='')=>'#/monitoring'+(id?'/'+id:'')
 export const editorPath=(q:Summary,copy=false)=>'#/kuis/'+q.id+'/'+(copy?'duplikat':q.status==='draft'?'edit':'ralat')
 
 export function teacherPage(hash:string,quizzes:Summary[]){
@@ -13,6 +14,10 @@ export function teacherPage(hash:string,quizzes:Summary[]){
   const quiz=quizzes.find(q=>q.id===id && !q.trashedAt)
   if(root==='deploy')page='build'
   if(root==='siswa')page='students'
+  if(root==='monitoring'){
+    page='monitor'
+    if(quiz && quiz.status!=='draft')selected=quiz.id
+  }
   if(root==='kuis'){
     page='list'
     if(id && Object.hasOwn(filters,id))filter=id as Filter
@@ -34,6 +39,10 @@ export function breadcrumbs(page:string,filter:Filter,seed:Summary|null,copy:boo
   const links:Crumb[]=[{text:'Kelas 3 SD',href:'#/dashboard'}]
   if(page==='dashboard')links.push({text:'Dashboard'})
   if(page==='students')links.push({text:'Siswa'})
+  if(page==='monitor'){
+    links.push({text:'Monitoring',href:quiz?monitorPath():undefined})
+    if(quiz)links.push({text:quiz.title})
+  }
   if(page==='build'&&!seed)links.push({text:'Deploy Kuis'})
   if(page==='list'||seed){
     links.push({text:'Kuis Saya',href:seed||filter!=='all'?'#/kuis':undefined})
