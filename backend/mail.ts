@@ -1,6 +1,7 @@
 import type { Student, Summary } from './quiz'
 
-// Fixed choices keep the prototype useful without asking children for private details.
+export const messageLimit = 240
+// Optional starters. Students can edit these or write their own message.
 export const replies = [
   'Aku belum paham caranya.',
   'Internetku bermasalah.',

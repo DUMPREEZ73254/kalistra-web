@@ -1,6 +1,6 @@
 // Domain kuis murni. Server menjalankan semua aturan untuk kelas daring.
 // Mode demo lokal menggunakan aturan yang sama di peramban.
-import { replies, type Mail, type MailCommand, type Message } from './mail'
+import { messageLimit, type Mail, type MailCommand, type Message } from './mail'
 export const roster = ['Estesti', 'Dumpreez', 'Masp', 'Fizh', 'dinda'] as const
 export type Student = typeof roster[number]
 export type Level = 'Mudah' | 'Sedang' | 'Sulit'
@@ -189,11 +189,10 @@ function mail(q:Quiz,who:Role,cmd:MailCommand,now:number){
     targets=names
   }else{
     need(who.role==='student','Hanya siswa yang dapat memberi kabar.',403)
-    need(replies.some(t=>t===cmd.text),'Pilih salah satu balasan.')
     targets=[who.name]
   }
-  need(uuid(cmd.requestId) && typeof cmd.text==='string' && cmd.text.trim() && cmd.text.length<=240 &&
-    !cmd.text.includes('\u0000'),'Tulis pesan berisi 1–240 karakter.')
+  need(uuid(cmd.requestId) && typeof cmd.text==='string' && cmd.text.trim() && cmd.text.length<=messageLimit &&
+    !cmd.text.includes('\u0000'),'Tulis pesan berisi 1–'+messageLimit+' karakter.')
   const text=cmd.text.trim()
   const existing=targets.map(n=>q.threads?.[n]?.messages.find(m=>m.id===cmd.requestId))
   if(existing.some(Boolean)){

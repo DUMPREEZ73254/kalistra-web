@@ -1,6 +1,6 @@
 import {test,expect} from 'bun:test'
 import { apply, newQuiz, visible, type Role, type Student, type Quiz } from './quiz'
-import { studentState, replies, type MailCommand } from './mail'
+import { studentState, replies, messageLimit, type MailCommand } from './mail'
 import { overview, teacherAlerts, studentAlerts } from '../src/lib/monitor'
 
 const teacher:Role={role:'teacher'}
@@ -109,11 +109,29 @@ test('kuis lama dan ditutup bisa dibahas tanpa membuka kembali akses soal',()=>{
   expect(notifications(q,after+4000).incoming).toHaveLength(1)
 })
 
+test('siswa dapat menulis dan mengedit balasan cepat, termasuk setelah tenggat',()=>{
+  const q=make()
+  const text='Bu, kenapa 3 × 4 sama dengan 4 × 3?\nTerima kasih 🙏'
+  const send=reply(q,'  '+text+'  ')
+  apply(q,me,send,time)
+  apply(q,me,send,time+1)
+  const edited=replies[2]+' Boleh dikumpulkan besok, Bu?'
+  const result=apply(q,me,reply(q,edited),due+1)
+  expect(result.quiz.status).toBe('closed')
+  expect(result.quiz.attempts).toHaveLength(0)
+  expect(notifications(q,due+1).incoming[0]!.row.messages.map(m=>m.text)).toEqual([text,edited])
+  expect(visible(q,second,due+1).threads).toBeUndefined()
+  expect(()=>apply(q,me,{op:'begin',id:q.id,expected:0},due+1)).toThrow()
+  expect(apply(q,me,reply(q,'a'.repeat(messageLimit)),due+2).quiz.threads!.Estesti!.messages).toHaveLength(3)
+})
+
 test('validasi peran, isi, penerima, pesan berulang dan riwayat',()=>{
   const q=make()
   expect(()=>apply(q,me,contact(q),time)).toThrow()
   expect(()=>apply(q,teacher,reply(q),time)).toThrow()
-  expect(()=>apply(q,me,reply(q,'pesan di luar pilihan'),time)).toThrow()
+  for(const invalid of ['', '  \n ', 'halo\u0000', 'a'.repeat(messageLimit+1), 3 as unknown as string]){
+    expect(()=>apply(q,me,reply(q,invalid),time)).toThrow()
+  }
   const invalid:MailCommand[]=[contact(q,[]),contact(q,['Masp','Masp']),contact(q,['unknown' as Student]),
     contact(q,['Fizh'],'  '),contact(q,['dinda'],'a'.repeat(241)),{...contact(q,['Fizh','dinda']),purpose:'direct'}]
   for(const cmd of invalid)expect(()=>apply(q,teacher,cmd,time)).toThrow()
