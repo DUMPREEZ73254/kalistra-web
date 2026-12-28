@@ -6,6 +6,7 @@
       "name": "kalistra-web",
       "dependencies": {
         "@fontsource-variable/dm-sans": "6.0.0",
+        "@fontsource-variable/nunito": "6.0.1",
         "@fontsource-variable/plus-jakarta-sans": "6.0.1",
         "@supabase/supabase-js": "^2.120.0",
         "lucide": "1.8.0",
@@ -23,6 +24,8 @@
   },
   "packages": {
     "@fontsource-variable/dm-sans": ["@fontsource-variable/dm-sans@6.0.0", "", {}, "sha512-4sap7Cq1XKLu7z6Gf2C8+S6uuaUt8m9OJ2uC64agNtA6TVzDkqziPjj2I4A703RBj2Rj/7H7n45ToDKcV5EbFA=="],
+
+    "@fontsource-variable/nunito": ["@fontsource-variable/nunito@6.0.1", "", {}, "sha512-F6mASrzArPyGJWAeMdOsan5cLml6bpAsDKNBCK8MwHkbB9B1f4xfJRLDh4DRL1QDTxSU1tplFIFa3bYIpcvYpg=="],
 
     "@fontsource-variable/plus-jakarta-sans": ["@fontsource-variable/plus-jakarta-sans@6.0.1", "", {}, "sha512-aDylK8dyqBBlWfWOppGKFknDvS74qmDEck9b1GhefMFNfVz8pqGgmIsun+QIKKiUgmBu2cPc25jK88GtdiZ0uQ=="],
 

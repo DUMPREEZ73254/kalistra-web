@@ -2,7 +2,7 @@
   import { Plus, ArrowUpRight, ChevronRight, Send, FilePenLine, UsersRound, ChartNoAxesColumn, Layers, ArrowRight, ClipboardList, CalendarDays } from 'lucide'
   import { roster, best, type Summary } from '../../backend/quiz'
   import { resultsPath, editorPath, listPath } from './navigation'
-  import { statusText } from './api'
+  import { statusText, dueText } from './api'
   import Icon from './Icon.svelte'
   import SchoolFriends from './SchoolFriends.svelte'
   import Art from './Art.svelte'
@@ -54,6 +54,7 @@
             <div class="grow">
               <b>{q.title}</b>
               <small>{q.size} soal · {q.status==='draft'?'Lanjutkan draf':completed+'/5 mengumpulkan'}</small>
+              {#if q.dueAt}<small>Tenggat · {dueText(q.dueAt)}</small>{/if}
             </div>
             <span class={'tag '+q.status}>{statusText[q.status]}</span>
             <Icon icon={ChevronRight} size={16}/>

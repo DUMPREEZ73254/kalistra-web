@@ -78,8 +78,9 @@ async function home(who:Principal){
   const {data,error}=await db.from(quizzes).select('data').eq('teacher_id',who.owner).order('created_at',{ascending:false})
   check(error)
   const items:Quiz[]=(data??[]).map(v=>v.data)
-  return {role:who.role,name:who.role==='student'?who.name:who.email?.split('@')[0],code:who.code,
-    quizzes:items.filter(q=>listed(q,who)).map(q=>visible(q,who))}
+  const serverNow=Date.now()
+  return {role:who.role,name:who.role==='student'?who.name:who.email?.split('@')[0],code:who.code,serverNow,
+    quizzes:items.filter(q=>listed(q,who)).map(q=>visible(q,who,serverNow))}
 }
 async function lookup(id:string,owner:string){
   need(uuid(id),'ID kuis tidak valid.')
@@ -124,7 +125,7 @@ const app = new Elysia({serve:{maxRequestBodySize:32768}})
     set.status=500
     return {message:'Server belum dapat memproses permintaan.'}
   })
-  .get('/',()=>({message:'KALISTRA API berhasil dijalankan!',status:'success',version:'lms-1'}))
+  .get('/',()=>({message:'KALISTRA API berhasil dijalankan!',status:'success',version:'lms-2'}))
   .post('/api/lms/join',({request,body})=>join(request,body))
   .post('/api/lms/logout',async({request})=>{
     const key=request.headers.get('Authorization')||''

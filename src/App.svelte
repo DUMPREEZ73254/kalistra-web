@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { LayoutDashboard, Send, Layers, ChartColumn, UsersRound, LogOut, ArrowRightLeft, ChevronRight, GraduationCap, RefreshCw, Check, X, School, BookOpen, Copy } from 'lucide'
-  import { roster, best, type Command, type Attempt, type Result, type Summary } from '../backend/quiz'
+  import { LayoutDashboard, Send, Layers, ChartColumn, UsersRound, LogOut, ArrowRightLeft, ChevronRight, GraduationCap, RefreshCw, Check, X, School, Copy } from 'lucide'
+  import { atTime, roster, best, type Command, type Attempt, type Result, type Summary } from '../backend/quiz'
   import * as api from './lib/api'
   import Auth from './lib/Auth.svelte'
   import Brand from './lib/Brand.svelte'
@@ -11,6 +11,7 @@
   import Reports from './lib/Reports.svelte'
   import Work from './lib/Work.svelte'
 
+  import Student from './lib/Student.svelte'
   import Dashboard from './lib/Dashboard.svelte'
   import { teacherPage, breadcrumbs, editorPath, resultsPath, type Filter } from './lib/navigation'
   let filter:Filter='all',detail='',path='',undo=''
@@ -24,11 +25,13 @@
     {id:'results',text:'Hasil Kuis',icon:ChartColumn,href:'#/hasil'},
     {id:'students',text:'Siswa',icon:UsersRound,href:'#/siswa'}
   ]
-  const pupil=[{id:'list',text:'Kuis Saya',icon:BookOpen},{id:'history',text:'Nilai Saya',icon:ChartColumn}]
+  let now=Date.now()
+  $: view=home?{...home,quizzes:home.quizzes.map(q=>atTime(q,now))}:null
   $: teacher=home?.role==='teacher'
   $: activeTab=seed?'list':page
-  $: available=home?.quizzes.filter(q=>!q.trashedAt)??[]
-  $: current=home?.quizzes.find(q=>q.id===selected)
+  $: availableWithTrash=view?.quizzes??[]
+  $: available=availableWithTrash.filter(q=>!q.trashedAt)
+  $: current=view?.quizzes.find(q=>q.id===selected)
   $: crumbs=breadcrumbs(page,filter,seed,copy,page==='results'?current:undefined,detail)
   $: link=home?.code?window.location.origin+'/#kelas='+home.code:''
   function notify(message:string,undoId=''){
@@ -40,9 +43,14 @@
     window.scrollTo(0,0)
   }
   function syncPage(){
-    if(!home||home.role!=='teacher')return
+    if(!home)return
     path=location.hash
-    const target=teacherPage(path,home.quizzes)
+    if(home.role==='student'){
+      const childPage=path.split('/')[2]??''
+      route(['kuis','nilai','profil'].includes(childPage)?childPage:'beranda')
+      return
+    }
+    const target=teacherPage(path,home.quizzes.map(q=>atTime(q,api.clock())))
     route(target.page,target.selected)
     filter=target.filter;seed=target.seed;copy=target.copy;detail=target.detail
   }
@@ -58,7 +66,7 @@
       version++;home=null;localStudent=false;starting=false;error=''
       return
     }
-    if(home?.role!=='teacher'||path===location.hash)return
+    if(!home||path===location.hash||playing)return
     localStudent=false;syncPage()
     if(page!=='build')void refresh()
   }
@@ -68,15 +76,21 @@
     try{
       const next=await api.loadHome()
       if(id===version){
-        home=next
-        if(next.role==='teacher')navigate(location.hash.startsWith('#/')?location.hash:'#/dashboard',true)
-        else {history.replaceState(null,'',location.pathname);route('list')}
+        now=api.clock();home=next
+        if(next.role==='teacher')navigate(location.hash.startsWith('#/')&&!location.hash.startsWith('#/siswa/')?location.hash:'#/dashboard',true)
+        else navigate(location.hash.startsWith('#/siswa/')?location.hash:'#/siswa/beranda',true)
       }
     }catch(e){if(id===version)error=api.readable(e)}
     finally{starting=false}
   }
   async function start(){
     try{
+      const params=new URLSearchParams(location.search)
+      if(params.get('demo')==='siswa'){
+        api.chooseDemo();api.cleanUrl();await ready();localStudent=true
+        return
+      }
+      if(params.get('siswa')==='1')return
       if(await api.restore()){api.cleanUrl();await ready()}
     }catch(e){error=api.readable(e)}
     finally{starting=false}
@@ -90,25 +104,37 @@
     try{await api.logout()}finally{busy=false;version++;home=null;localStudent=false;history.replaceState(null,'',location.pathname);route('build')}
   }
   async function refresh(){
-    if(!home||busy||refreshing||playing||localStudent)return
+    if(!home||busy||refreshing||localStudent)return
     const id=version
     refreshing=true
-    try{const next=await api.loadHome();if(id===version){home=next;error=''}}
+    try{const next=await api.loadHome();if(id===version){
+      now=api.clock();home=next;error=''
+      if(playing&&!next.quizzes.some(q=>q.id===selected)){
+        navigate('#/siswa/kuis',true);error='Kuis ini sudah tidak tersedia.'
+      }
+    }}
     catch(e){if(id===version)error=api.readable(e)}
     finally{refreshing=false}
   }
   onMount(()=>{
     void start()
-    const update=()=>{if(!document.hidden && ['dashboard','results','list','students','history'].includes(page))void refresh()}
-    const handle=setInterval(()=>{if(page==='results'||page==='dashboard')update()},22000)
+    const update=()=>{
+      now=api.clock()
+      if(!document.hidden && (page!=='build'||playing))void refresh()
+    }
+    const clockHandle=setInterval(()=>{now=api.clock()},1000)
+    const handle=setInterval(()=>{if(!local)update()},22000)
+    document.addEventListener('visibilitychange',update)
+    window.addEventListener('storage',update)
     window.addEventListener('hashchange',changePage)
     window.addEventListener('focus',update)
     window.addEventListener('lms-expired',expired)
-    return ()=>{window.removeEventListener('hashchange',changePage);clearTimeout(timer);clearInterval(handle);window.removeEventListener('focus',update);window.removeEventListener('lms-expired',expired)}
+    return ()=>{clearInterval(clockHandle);document.removeEventListener('visibilitychange',update);window.removeEventListener('storage',update);window.removeEventListener('hashchange',changePage);clearTimeout(timer);clearInterval(handle);window.removeEventListener('focus',update);window.removeEventListener('lms-expired',expired)}
   })
   function adopt(result:Result){
     if(!home)return
     version++
+    now=api.clock()
     const q=result.quiz
     home={...home,quizzes:home.quizzes.some(t=>t.id===q.id)?home.quizzes.map(t=>t.id===q.id?q:t):[q,...home.quizzes]}
   }
@@ -124,6 +150,8 @@
         navigate('#/kuis',page==='build');selected=res.quiz.id;notify(cmd.publish?'Kuis sudah dibagikan ke 5 siswa.':'Draf kuis tersimpan.')
       }else if(cmd.op==='revise'){
         navigate('#/kuis',true);selected=res.quiz.id;notify('Ralat tersimpan. Percobaan yang sudah dimulai tetap memakai versi awalnya.')
+      }else if(cmd.op==='extend'){
+        navigate('#/kuis/active');selected=res.quiz.id;notify('Tenggat diperpanjang. Kuis sudah aktif.')
       }else if(cmd.op==='trash'){
         notify('Kuis dipindahkan ke Sampah.',cmd.id)
       }else if(cmd.op==='restore'){
@@ -139,7 +167,7 @@
   function builder(q:Summary|null=null,duplicate=false){navigate(q?editorPath(q,duplicate):'#/deploy')}
   function demoSwitch(){
     if(teacher){localStudent=true;notice='';error='';window.scrollTo(0,0)}
-    else {api.chooseDemo();void ready()}
+    else {api.chooseDemo();history.replaceState(null,'',location.pathname);void ready()}
   }
   async function share(){
     try{await navigator.clipboard.writeText(link);notify('Tautan kelas disalin.')}
@@ -172,18 +200,19 @@
   </div>{/if}
   <Auth {ready} {localStudent} back={()=>localStudent=false}/>
 {:else if playing && current}
-  <Work quiz={{...current,...playing.snapshot,limit:current.limit}} attempt={playing} finish={(result)=>{
+  <Work {now} quiz={{...current,...playing.snapshot,limit:current.limit,dueAt:current.dueAt}} attempt={playing} finish={(result)=>{
     if(result)adopt(result)
-    route('list',selected)
+    navigate('#/siswa/kuis',true)
     if(!result)void refresh()
   }}/>
+{:else if !teacher && view}
+  <Student home={view} {page} {now} {busy} {error} {local} {refreshing} {refresh} {send} {leave} {demoSwitch}/>
 {:else}
   <div class="layout">
     <aside class="rail">
       <Brand/>
-      <div class="rail-caption">{teacher?'RUANG GURU':'RUANG SISWA'}</div>
+      <div class="rail-caption">RUANG GURU</div>
       <nav aria-label="Menu utama">
-        {#if teacher}
           {#each tutor as item}
             <a href={item.href} class:active={activeTab===item.id} aria-current={activeTab===item.id?'page':undefined}
               on:click={e=>{if(busy)e.preventDefault()}}>
@@ -191,15 +220,6 @@
               {#if item.id==='list' && available.length}<span>{available.length}</span>{/if}
             </a>
           {/each}
-        {:else}
-          {#each pupil as item}
-            <button disabled={busy} class:active={page===item.id} aria-current={page===item.id?'page':undefined}
-              on:click={()=>{route(item.id);void refresh()}}>
-              <Icon icon={item.icon} size={19}/>{item.text}
-              {#if item.id==='list' && available.length}<span>{available.length}</span>{/if}
-            </button>
-          {/each}
-        {/if}
       </nav>
       <div class="rail-foot">
         {#if local}
@@ -218,11 +238,7 @@
     </aside>
     <div class="workspace">
       <header class="topbar">
-        {#if teacher}
-          <div class="desktop-crumbs">{@render trail()}</div>
-        {:else}
-          <div class="breadcrumbs"><Icon icon={School} size={19}/> Kelas 3 SD <Icon icon={ChevronRight} size={14}/><strong>{pupil.find(v=>v.id===page)?.text}</strong></div>
-        {/if}
+        <div class="desktop-crumbs">{@render trail()}</div>
         <div class="mobile"><Brand/></div>
         <div class="tools">
           {#if page!=='build'}<button class="square" disabled={refreshing||busy} title="Perbarui data" aria-label="Perbarui data" on:click={refresh}><span class:turning={refreshing}><Icon icon={RefreshCw} size={17}/></span></button>{/if}
@@ -242,7 +258,7 @@
         {#if teacher && page==='dashboard'}
           <Dashboard name={home.name} quizzes={available}/>
         {:else if teacher && page==='build'}
-          {#key path}<Builder {seed} {copy} {send} {busy}/>{/key}
+          {#key path}<Builder {now} {seed} {copy} {send} {busy}/>{/key}
         {:else if teacher && page==='results'}
           {#key path}<Reports quizzes={available} initial={selected} {detail} create={()=>builder()}/>{/key}
         {:else if teacher && page==='students'}
@@ -270,7 +286,7 @@
             {/each}
           </section>
         {:else}
-          <Collection {home} {teacher} {filter} {busy} {send} {builder} history={page==='history'} highlight={selected} results={(id)=>navigate(resultsPath(id))}/>
+          <Collection quizzes={availableWithTrash} {now} {filter} {busy} {send} {builder} highlight={selected} results={(id)=>navigate(resultsPath(id))}/>
         {/if}
       </main>
     </div>

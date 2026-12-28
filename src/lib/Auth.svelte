@@ -10,7 +10,7 @@
   export let localStudent=false
   export let back: ()=>void
   let looking=false
-  let student=!!api.invite()||localStudent, register=false, visible=false, busy=false
+  let student=!!api.invite()||localStudent||new URLSearchParams(location.search).get('siswa')==='1', register=false, visible=false, busy=false
   let code=api.invite() || localStorage.getItem('kalistra:invite') || ''
   let name='',email='',password='',error='',info=''
   function select(pupil:boolean,create=false){
@@ -50,8 +50,13 @@
   <section class="cover">
     <Brand/>
     <div class="cover-title">
-      <h1>Perkalian jadi<br/>lebih <em>seru.</em></h1>
-      <p>Susun kuis, bagikan ke siswa, dan pantau hasil belajar dalam satu kelas.</p>
+      {#if student}
+        <h1>Yuk, belajar<br/><em>perkalian!</em></h1>
+        <p>Kerjakan kuis dari gurumu, lihat nilaimu, dan kumpulkan stiker lucu!</p>
+      {:else}
+        <h1>Perkalian jadi<br/>lebih <em>seru.</em></h1>
+        <p>Susun kuis, bagikan ke siswa, dan pantau hasil belajar dalam satu kelas.</p>
+      {/if}
     </div>
     <div class="login-friends"><SchoolFriends {looking} shy={visible}/></div>
     <div class="cover-foot"><i></i>Kelas 3 SD <span>·</span> Matematika <span>·</span> Perkalian 1–10</div>
@@ -64,7 +69,7 @@
       {/if}
       <div class="label-top">{localStudent?'KELAS DEMO':'RUANG BELAJAR'}</div>
       <h2>{register?'Buat akun guru':student?'Masuk sebagai siswa':'Selamat datang!'}</h2>
-      <p>{register?'Setiap akun guru memiliki kelasnya sendiri.':student?'Masuk untuk mengerjakan kuis dari guru.':'Masuk ke Kalistra untuk mengelola kelasmu.'}</p>
+      <p>{register?'Setiap akun guru memiliki kelasnya sendiri.':student?'Pilih namamu dan masukkan kata sandi. Ayo mulai belajar!':'Masuk ke Kalistra untuk mengelola kelasmu.'}</p>
       {#if !localStudent}
         <div class="switch">
           <button disabled={busy} class:chosen={!student} aria-pressed={!student} on:click={()=>select(false)}><Icon icon={GraduationCap}/> Guru</button>

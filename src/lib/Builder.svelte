@@ -1,12 +1,15 @@
 <script lang="ts">
-  import { PencilLine, Save, Send, Check, Minus, Plus, UsersRound, LockKeyhole, Info, ChevronDown, Shuffle, Layers, ClipboardPenLine } from 'lucide'
-  import { composition, maxSize, packLevel, type Command, type Summary } from '../../backend/quiz'
-  import { readable } from './api'
+  import { CalendarClock, PencilLine, Save, Send, Check, Minus, Plus, UsersRound, LockKeyhole, Info, ChevronDown, Shuffle, Layers, ClipboardPenLine } from 'lucide'
+  import { defaultDue, composition, maxSize, packLevel, type Command, type Summary } from '../../backend/quiz'
+  import Deadline from './Deadline.svelte'
+  import { readable, clock, dueText } from './api'
   import Icon from './Icon.svelte'
   export let seed: Summary | null
   export let copy: boolean
   export let send: (cmd: Command)=>Promise<void>
   export let busy:boolean
+  export let now:number
+  let dueAt=(!copy&&seed?.dueAt)||defaultDue(clock())
   const revising=!!seed && !copy && seed.status!=='draft'
   const secondUsed=!!(revising && seed?.attempts.some(a=>a.number===2))
   const requestId=crypto.randomUUID()
@@ -14,6 +17,11 @@
   let packs=seed?[...seed.packs]:[1,2,5]
   let size=seed?.size??10, limit=seed?.limit??2, note=seed?.note??''
   let error='', nameInput:HTMLInputElement
+  let lastDue=dueAt
+  $: if(lastDue!==dueAt){
+    lastDue=dueAt
+    if(error.includes('tenggat')||error.startsWith('Tenggat')||error.startsWith('Isi tanggal'))error=''
+  }
   $: cap=maxSize(packs)
   $: mix=composition(packs,size)
   $: choices=[10,15,20,25].filter(n=>n<=cap)
@@ -26,7 +34,11 @@
     if(busy)return
     error=''
     if(!title.trim()){error='Isi nama kuis terlebih dahulu.';nameInput.focus();return}
-    const settings={title,packs,size,limit,note}
+    if(!dueAt){error='Isi tanggal dan jam tutup kuis.';return}
+    if(publish && Date.parse(dueAt)<=clock() && !(revising&&seed?.dueAt===dueAt)){
+      error='Tenggat sudah lewat. Pilih tanggal dan jam baru.';return
+    }
+    const settings={title,packs,size,limit,note,dueAt}
     try{
       if(revising && seed){
         await send({op:'revise',id:seed.id,settings,edition:seed.edition??1})
@@ -46,8 +58,8 @@
 {#if revising && seed}
   <div class="revision-hint">
     <Icon icon={PencilLine} size={19}/>
-    <div><b>Ralat versi {seed.edition??1} · {seed.status==='closed'?'Kuis tetap ditutup':'Kuis tetap aktif'}</b>
-      <p>Soal, jawaban, dan nilai dari percobaan yang sudah dimulai tetap tersimpan. Pengaturan baru berlaku saat siswa memulai percobaan baru.</p>
+    <div><b>Ralat versi {seed.edition??1} · {seed.manualClosed?'Kuis ditutup oleh guru':Date.parse(dueAt)<=now?'Tenggat sudah lewat':'Kuis aktif hingga tenggat'}</b>
+      <p>Soal, jawaban, dan nilai dari percobaan yang sudah dimulai tetap tersimpan. Perubahan tenggat berlaku untuk semua siswa, termasuk yang sedang mengerjakan. Pengaturan soal yang baru berlaku pada percobaan berikutnya.</p>
     </div>
   </div>
 {/if}
@@ -94,6 +106,7 @@
         <small>{secondUsed?'Percobaan kedua sudah dipakai.':limit===2?'Nilai tertinggi dipakai.':'Sekali mengumpulkan.'}</small>
       </fieldset>
     </div>
+    <Deadline bind:value={dueAt} {now}/>
     <div class="field last">
       <div class="field-line"><label for="note">Catatan guru <span>(opsional)</span></label><small>{note.length}/350</small></div>
       <textarea id="note" bind:value={note} placeholder="Tulis petunjuk untuk siswa…" rows="3" maxlength="350"></textarea>
@@ -105,6 +118,7 @@
       <div class="overline">RINGKASAN KUIS</div>
       <h2>{title.trim()||'Kuis baru'}</h2>
       <div class="ticket-line">{packs.length} paket <span>·</span> {size} soal <span>·</span> {limit}× kesempatan</div>
+      <div class="ticket-date"><Icon icon={CalendarClock} size={16}/> {dueText(dueAt)}</div>
       <div class="ticket-bottom"><Icon icon={Shuffle} size={17}/> Diacak untuk setiap siswa</div>
     </section>
     <section class="panel mix">

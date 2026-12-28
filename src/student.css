@@ -1,0 +1,286 @@
+@import '@fontsource-variable/nunito';
+/* Ruang siswa */
+.kid,.kid-work{
+  --round:'Nunito Variable','DM Sans Variable',sans-serif;--title:var(--round);--ink:#262951;
+  --muted:#5b6485;--berry:#6448dc;--aqua:#ddf7f2;--paper:#fff;--edge:#e3e6f4;
+  font:600 16px/1.46 var(--round);color:var(--ink);min-height:100dvh;
+  background:radial-gradient(circle at 3% 23%,#f1edff 0%,transparent 26%),
+  radial-gradient(circle at 94% 85%,#ddf8f5 0%,transparent 23%),#f6f8ff
+}
+.kid h1,.kid h2,.kid h3,.kid-work h1,.kid-work h2,.kid-work h3{font-weight:930;letter-spacing:-.034em}
+.kid h1{font-size:34px}.kid h2{font-size:22px;gap:9px}.kid h3{font-size:20px}
+.kid small,.kid-work small{font-weight:650}
+.kid .brand,.kid-work .brand{font:800 25px/1.2 'Plus Jakarta Sans Variable',sans-serif;color:#242645}
+.kid :is(a,button):focus-visible{outline:3px solid #7260db;outline-offset:4px}
+.kid-header{background:white;border-bottom:1px solid #e8e9f5}
+.kid-toolbar,.kid-main{max-width:1240px;width:100%;margin:auto;padding-inline:45px}
+.kid-toolbar,.kid-nav,.kid-nav a,.kid-actions,.kid-icon,.kid-demo,.kid-demo button,.kid-label,.kid-btn,.kid-heading,.kid-link,.who,.lesson,.lesson-tags,.lesson-due,.kid-tabs,.kid-tabs button,.kid-attempt,.reminder h3,.work-deadline,.work-deadline span{display:flex;align-items:center;gap:9px}
+.kid-toolbar{justify-content:space-between;min-height:81px;gap:15px}
+.kid-nav{gap:6px}
+.kid-nav a,.kid-icon,.kid-demo button,.kid-link,.kid-btn,.kid-tabs button,.animal-row button,.sticker,.profile-stats a{transition:background .18s,box-shadow .2s,transform .2s,color .2s}
+.kid-nav a,.kid-icon{border-radius:16px;color:#5a6082;font-weight:800;font-size:15px;line-height:1.3;padding:13px 16px;white-space:nowrap}
+.kid-nav a:hover,.kid-icon:hover{background:#f4f2ff;color:var(--berry)}
+.kid-nav a[aria-current]{background:#eeeaff;color:#5a3fd1}
+.kid-nav a[aria-current] svg{stroke-width:2.6}
+.kid-icon{border:1px solid #e2e4f3;font-size:14px;padding:10px 13px;border-radius:14px}
+.kid-icon:first-child{padding:10px}
+.kid-main{padding-block:30px 72px}
+.kid-demo{color:#6556a7;background:#efecff;border-radius:14px;padding:9px 16px;font-size:13px;font-weight:700;justify-content:space-between;margin-bottom:18px}
+.kid-demo button{color:#5941be;font-weight:850}
+.kid-demo button:hover,.kid-link:hover{color:#38239d;text-decoration:underline;text-underline-offset:4px}
+.kid-grid{display:grid;grid-template-columns:minmax(0,1.91fr) minmax(320px,1fr);gap:23px}
+.kid-grid>*{min-width:0}
+.kid-panel,.kid-welcome{border:1px solid var(--edge);background:white;border-radius:26px;padding:23px 25px;min-width:0;box-shadow:0 4px 0 #ebedf7,0 10px 22px #34248904}
+.kid-welcome{isolation:isolate;position:relative;display:flex;align-items:center;overflow:hidden;padding:29px clamp(22px,2.7vw,40px);min-height:269px;
+  background:linear-gradient(118deg,#e3f7ff 0%,#c6efff 50%,#9fe3fc 100%);border-color:#addff8;box-shadow:0 5px 0 #cbe9fb}
+.kid-welcome:before,.kid-welcome:after{content:'';position:absolute;pointer-events:none;z-index:-2}
+.kid-welcome:before{height:76px;bottom:-55px;left:-12%;width:96%;background:#99dca3;transform:rotate(3deg);border-radius:50%}
+.kid-welcome:after{width:115px;height:150px;background:radial-gradient(#ffffffba 1.6px,transparent 2px) 0 0/17px 17px;top:-13px;left:38%;opacity:.62;mask-image:linear-gradient(165deg,black,transparent)}
+.hello-copy{position:relative;z-index:1;max-width:58%;pointer-events:none}
+.kid-label{letter-spacing:.12em;font-weight:900;font-size:11px;color:#2f5491;gap:7px}
+.kid-label svg{fill:#ffc23b;color:#eea52a}
+.hello-copy h1{font-size:clamp(30px,3vw,44px);line-height:1.18;color:#1c3764;letter-spacing:-.05em;margin:13px 0 7px}
+.hello-copy p{font-size:17px;line-height:1.45;max-width:275px;min-height:50px;color:#325986;font-weight:700}
+.sky-button{position:absolute;right:-2%;bottom:0;width:56%;aspect-ratio:490/304;overflow:visible;transform-origin:bottom center}
+.sky-button:focus-visible{outline-offset:-8px!important;border-radius:30px}
+.sky-button .reader{transition:transform .32s cubic-bezier(.22,.82,.28,1.5)}
+.sky-button:hover .reader{transform:translateY(-4px) rotate(-2deg)}
+.buddy{display:block;width:100%;height:auto}
+.kid-btn,.kid-work .btn.primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:44px;border:0;border-radius:15px;background:var(--berry);box-shadow:0 4px 0 #4932b1;color:white;
+  font-size:15px;font-weight:900;line-height:1.25;padding:12px 19px;white-space:nowrap;pointer-events:auto}
+.kid-btn:hover:not(:disabled),.kid-work .btn.primary:hover:not(:disabled){transform:translateY(-2px);background:#7056ed;box-shadow:0 6px 0 #4932b1}
+.kid-btn:active:not(:disabled),.kid-work .btn.primary:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #4932b1}
+.kid-btn.sunshine{color:#543400;background:#ffcf47;box-shadow:0 4px 0 #eca32e;margin:18px 0 8px;padding-inline:23px;font-size:16px}
+.kid-btn.sunshine:hover{background:#ffda67;box-shadow:0 6px 0 #eca32e}
+.kid-btn.sunshine:active{box-shadow:0 1px 0 #eca32e}
+.kid-heading{justify-content:space-between}
+.kid-heading h2{font-size:20px}
+.kid-link{display:inline-flex;font-size:14px;font-weight:850;color:#5940ca;gap:4px;line-height:1.4}
+.mini-profile{display:flex;flex-direction:column;justify-content:space-between;gap:13px}
+.who{gap:14px}
+.kid-avatar{width:72px;flex-shrink:0;aspect-ratio:1;background:#f2edff;border:3px solid white;box-shadow:0 0 0 2px #e7e1ff;border-radius:50%;padding:5px;display:grid;place-items:center}
+.who h3{font-size:24px}
+.who p{font-size:14px;font-weight:700}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.profile-stats a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 1px 9px;border-radius:16px;background:#fff4d9;color:#855411}
+.profile-stats a:nth-child(2){background:#e3f8ef;color:#127857}
+.profile-stats a:nth-child(3){background:#f0edff;color:#5f44bb}
+.profile-stats a:hover,.animal-row button:hover,.sticker:hover{transform:translateY(-3px)}
+.profile-stats b{font-size:23px;line-height:1.08;font-weight:950}
+.profile-stats span{font-size:11px;text-align:center;font-weight:800}
+.kid-grid.below{margin-top:27px;align-items:start}
+.kid-grid.full-list{margin-top:0;grid-template-columns:minmax(0,1fr)}
+.learning>.kid-heading{margin:2px 2px 17px}
+.learning>.kid-heading h2{font-size:23px}
+.kid-side{display:grid;gap:22px;min-width:0}
+.stickers .kid-heading b{font-size:13px;border-radius:18px;padding:4px 11px;color:#6945c6;background:#eee9ff;font-weight:900}
+.stickers .kid-heading svg{color:#e9a024}
+.stickers-row{display:flex;justify-content:space-between;gap:11px;margin:23px 0 19px}
+.sticker{position:relative;display:grid;place-items:center;aspect-ratio:1;width:22%;max-width:66px;border-radius:42% 58% 55% 45% / 48% 48% 52% 52%;background:#f5f5fc;border:2px dashed #d8d9ec;color:#888cab}
+.sticker.earned{background:#ffdc6c;color:#8a4e06;border:3px solid #fff1ae;box-shadow:0 3px 0 #f4ba38}
+.sticker-1.earned{background:#82e5cf;border-color:#b7fff2;color:#186858;box-shadow:0 3px 0 #33b895}
+.sticker-2.earned{background:#ffaba0;border-color:#ffd2c8;color:#933b37;box-shadow:0 3px 0 #e37a69}
+.sticker-3.earned{background:#b5a4ff;border-color:#e2d9ff;color:#442b9c;box-shadow:0 3px 0 #8975d9}
+.sticker.earned span{display:grid;place-items:center;position:absolute;right:-3px;bottom:-2px;background:#199265;color:white;border-radius:50%;width:20px;height:20px;border:2px solid white}
+.sticker.picked{outline:2px solid #826be2;outline-offset:4px;transform:rotate(-6deg)}
+.sticker-tip{background:#f7f6ff;border-radius:14px;padding:12px 15px;font-size:14px}
+.sticker-tip p,.sticker-tip b{color:#62538e}
+.reminder{background:#fff8e4;border-color:#ffeabb;box-shadow:0 4px 0 #f9ecd3}
+.reminder h3{font-size:16px;color:#945714}
+.reminder>b{display:block;font-size:21px;font-weight:900;overflow-wrap:anywhere;margin:13px 0 3px}
+.reminder p{font-size:14px}
+.reminder>span{display:inline-flex;color:#854d10;background:#ffe9aa;padding:5px 10px;border-radius:10px;font-size:13px;margin-top:13px}
+.kid-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 15px;gap:9px}
+.kid-empty>svg{color:#7158dd}
+.kid-empty p{margin:0 auto 7px;max-width:380px;font-size:15px}
+.kid-tabs{gap:7px;margin:23px 0 19px;flex-wrap:wrap}
+.kid-tabs button{background:#eaeaf8;font-weight:800;color:#596081;font-size:14px;padding:10px 14px;border-radius:14px;gap:6px}
+.kid-tabs button[aria-pressed=true]{background:#654bd4;color:white}
+.kid-tabs button:hover{transform:translateY(-2px)}
+.kid-tabs span{font-size:12px;background:#ffffffb0;border-radius:6px;padding:1px 6px;color:#403d80}
+.kid-tabs [aria-pressed=true] span{background:white}
+.lesson{gap:18px;padding:20px 21px;align-items:flex-start}
+.lesson+.lesson,.kid-mark+.kid-mark{margin-top:18px}
+.lesson-symbol{width:61px;aspect-ratio:1;display:grid;place-items:center;flex-shrink:0;background:#eee8ff;color:#6a47c0;border-radius:20px;font-weight:950;font-size:25px;letter-spacing:-.04em;transform:rotate(-5deg)}
+.lesson-symbol.tone1{color:#286ca4;background:#def0ff}.lesson-symbol.tone2{color:#a35230;background:#ffeadc}.lesson-symbol.tone3{color:#117c5d;background:#d6f7eb}
+.lesson-copy{flex:1;min-width:0}
+.lesson-tags{flex-wrap:wrap;gap:5px}
+.lesson-tags .tag{font-weight:850;font-size:11px}
+.lesson-copy h3{margin:7px 0 4px;font-size:21px}
+.lesson-copy p{font-size:14px;margin:5px 0}
+.lesson-copy .lesson-due{font-size:13px;color:#5845aa;font-weight:780;gap:6px}
+.lesson-copy .teacher-note{background:#f8f8fd;padding:9px 13px;white-space:pre-wrap;border-radius:12px;margin-top:12px;max-width:670px}
+.teacher-note b{display:block;color:#45496c;font-size:13px}
+.lesson-action{display:flex;flex-direction:column;gap:11px;justify-content:center;align-items:center;align-self:center;flex-shrink:0;max-width:200px}
+.lesson-action small{font-size:12px}
+.lesson-action>strong{color:#686e90;font-size:14px}
+.lesson.quiet .lesson-symbol,.lesson.quiet .lesson-due{color:#6d7190}
+.lesson.quiet .lesson-symbol{background:#edecf6}
+.kid-results{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
+.kid-results>div{display:grid;align-items:center;grid-template-columns:auto 1fr;gap:5px 10px;font-weight:800;background:#def6ec;color:#146647;border-radius:21px;padding:22px 24px}
+.kid-results>div:nth-child(2){background:#eae6ff;color:#5a3fb7}
+.kid-results>div:last-child{background:#fff1cb;color:#8d5509}
+.kid-results strong{grid-column:1/-1;font-weight:950;font-size:31px;line-height:1.2}
+.kid-mark{margin:0;border:1px solid var(--edge)}
+.kid-mark summary{color:var(--ink);gap:18px}
+.kid-mark summary>svg{color:var(--accent)}
+.kid-mark summary>b{font-size:28px;font-weight:950;color:#5c42c0}
+.kid-mark small{margin-top:4px;color:var(--muted)}
+.kid-attempt{justify-content:space-between;padding-top:15px;margin-top:15px;border-top:1px solid var(--edge);font-size:15px}
+.kid-attempt>b{white-space:nowrap;color:#0c7856}
+.kid-mark button{margin-top:14px}
+.profile-screen{align-items:start}
+.picker{padding:30px}
+.picker h1,.learning h1,.kid-main>h1{margin-bottom:7px}
+.animal-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin:26px 0 21px}
+.animal-row button{position:relative;display:grid;place-items:center;text-align:center;border-radius:19px;border:2px solid #edeaf9;background:#f8f8ff;gap:12px;font-weight:850;font-size:14px;padding:13px 8px}
+.animal-row button[aria-pressed=true]{background:#f1ebff;border-color:var(--berry);color:#5233b4}
+.animal-row button>span{background:var(--berry);color:white;position:absolute;right:-5px;top:-5px;border-radius:50%;padding:4px}
+.picker-hint{font-size:14px;margin-bottom:24px}
+
+/* Latihan dengan tombol angka */
+.kid-work{background:radial-gradient(#9d9ee522 1.6px,transparent 1.7px) 0 0/23px 23px,linear-gradient(#e5f7ff,#f5f2ff)}
+.kid-work .topbar{background:#ffffffed}
+.work-deadline{margin:19px 0 0;color:#38528e;background:#fff;border-radius:16px;font-size:14px;font-weight:750;justify-content:space-between;padding:12px 16px}
+.work-deadline b{font-weight:900;color:#5c44bf;font-variant-numeric:tabular-nums}
+.work-deadline.urgent,.work-deadline.urgent b{background:#fff0d0;color:#994a19}
+.kid-work .panel{border-radius:26px;box-shadow:0 5px 0 #dfe3f5}
+.kid-work .work .page-title{margin-top:16px}
+.kid-work .page-title h1{font-weight:950}
+.kid-work .expression{font-weight:950;letter-spacing:-.03em}
+.kid-work .expression input{color:#6045c8}
+.kid-work .numpad{gap:11px}
+.kid-work .numpad button{border-radius:15px;background:#f7f7ff;box-shadow:0 3px 0 #dee0f2;font-weight:900}
+.kid-work .numpad button:hover{background:#eeeaff;color:#6048db}
+.kid-work .numpad button:active{transform:translateY(3px);box-shadow:none}
+.kid-work .sum .spread{margin-top:20px}
+.kid-work .navigator .number-list button{font-weight:850}
+.kid-work .score{font-weight:950}
+
+@media(max-width:1090px){
+  .kid-toolbar,.kid-main{padding-inline:27px}
+  .kid-grid{gap:18px;grid-template-columns:minmax(0,1.78fr) minmax(309px,1fr)}
+  .kid-grid.full-list{grid-template-columns:1fr}
+  .kid-nav a{padding:11px 12px;font-size:14px}
+  .kid-panel{padding:20px}
+  .lesson{flex-wrap:wrap;gap:14px}.lesson-copy{flex:1}
+  .lesson-action{max-width:calc(100% - 68px);flex-basis:calc(100% - 68px);flex-direction:row;flex-wrap:wrap;justify-content:flex-start;margin-left:68px}
+  .lesson-symbol{width:54px}
+  .hello-copy p{font-size:16px;max-width:235px}
+  .sky-button{width:57%}
+  .kid-welcome{min-height:250px}
+  .animal-row{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:920px){
+  .kid-toolbar,.kid-main{padding-inline:20px}
+  .kid-toolbar{flex-wrap:wrap;padding-block:12px;gap:10px}
+  .kid-nav{order:3;width:100%}
+  .kid-nav a{justify-content:center;flex:1}
+  .kid-main{padding-top:20px}
+  .kid-grid{grid-template-columns:minmax(0,1.6fr) minmax(273px,1fr);gap:14px}
+  .kid-panel{padding:18px}
+  .hello-copy p{font-size:15px;max-width:195px}
+  .kid-heading h2{font-size:18px}
+  .kid-link{font-size:13px}
+  .profile-stats span{font-size:10px}
+  .mini-profile{gap:10px}
+  .kid-avatar{width:62px}
+  .kid-welcome{padding:24px 20px;min-height:238px}
+  .hello-copy{max-width:72%}
+  .sky-button{right:-3%;width:55%}
+  .who h3{font-size:21px}
+  .who p{font-size:13px}
+}
+@media(max-width:750px){
+  .kid-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+  .kid-main{max-width:650px}
+  .kid-welcome{padding:27px 23px;min-height:225px}
+  .mini-profile{display:grid;grid-template-columns:1fr 1fr;gap:13px 8px}
+  .mini-profile>.kid-heading{grid-column:1/-1}
+  .profile-stats{gap:6px}
+  .profile-stats a{padding:8px 2px}
+  .profile-stats span{font-size:10px}
+  .profile-stats b{font-size:20px}
+  .kid-results{gap:10px}.kid-results>div{padding:16px;font-size:14px}
+  .kid-side{gap:17px}
+  .animal-row{grid-template-columns:repeat(5,1fr);gap:8px}
+  .animal-row button{font-size:12px}
+  .sky-button{width:56%}
+  .kid-grid.below{margin-top:21px}.kid-grid.full-list{margin-top:0}
+  .lesson-action{margin-left:0;flex-basis:100%;max-width:none}
+}
+@media(max-width:540px){
+  .kid-toolbar,.kid-main{padding-inline:14px}
+  .kid .brand,.kid-work .brand{font-size:21px}
+  .kid-main{padding-block:15px 45px}
+  .kid-nav{gap:3px}
+  .kid-nav a{gap:4px;flex-direction:column;font-size:12px;padding:9px 4px;border-radius:13px}
+  .kid-nav svg{width:19px;height:19px}
+  .kid-icon{padding:9px 11px;border-radius:11px}
+  .kid-demo{font-size:11px;padding:9px 10px;margin-bottom:12px;gap:5px}
+  .kid-demo button{font-size:11px;white-space:nowrap;gap:4px}
+  .kid h1{font-size:27px}
+  .kid-grid{gap:16px}
+  .kid-welcome{min-height:206px;padding:19px 16px 22px}
+  .hello-copy{max-width:90%}
+  .hello-copy p{font-size:14px;max-width:167px;min-height:40px}
+  .hello-copy h1{margin:9px 0 7px;font-size:25px;max-width:244px}
+  .kid-label{font-size:10px;gap:5px}
+  .kid-btn,.kid-btn.sunshine{font-size:14px;min-height:41px;padding:10px 14px}
+  .kid-btn.sunshine{margin-top:12px;margin-bottom:3px}
+  .sky-button{width:57%;right:-4%;bottom:0}
+  .kid-panel,.kid-welcome{border-radius:21px}
+  .mini-profile{display:flex;padding:16px;gap:11px}
+  .mini-profile .who{gap:11px}
+  .who h3{font-size:20px}
+  .kid-avatar{width:50px}
+  .profile-stats a{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:1px 5px;border-radius:13px;padding:8px 0}
+  .profile-stats a svg{height:16px;width:16px;justify-self:end}
+  .profile-stats span{font-size:11px;grid-column:1/-1}
+  .profile-stats b{font-size:19px}
+  .learning>.kid-heading h2,.kid-heading h2{font-size:18px;gap:6px}
+  .learning>.kid-heading{margin-bottom:14px}
+  .lesson{padding:16px 14px;gap:12px}
+  .lesson+.lesson,.kid-mark+.kid-mark{margin-top:14px}
+  .lesson-copy h3{font-size:19px}
+  .lesson-symbol{width:43px;font-size:19px;border-radius:14px}
+  .lesson-copy p{font-size:13px}
+  .lesson-copy .lesson-due{font-size:12px;gap:4px}
+  .lesson-action{margin:0;gap:9px 11px}
+  .lesson-action .kid-link{width:100%;font-size:13px}
+  .lesson-action small{font-size:11px}
+  .kid-tabs{margin:17px 0 16px;gap:7px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kid-tabs button{padding:10px 6px;justify-content:center;font-size:13px}
+  .kid-results{gap:7px;margin:18px 0}
+  .kid-results>div{display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:15px 7px;gap:6px;font-size:12px;border-radius:15px}
+  .kid-results strong{font-size:25px}
+  .kid-mark summary{gap:9px}
+  .kid-mark summary h3{font-size:17px}
+  .kid-mark summary>b{font-size:22px}
+  .kid-attempt{font-size:13px}
+  .kid-main>p,.learning>p,.picker>p{font-size:14px}
+  .animal-row{grid-template-columns:repeat(3,1fr);margin:18px 0}
+  .picker{padding:20px}
+  .kid-work .work-deadline{font-size:12px;gap:4px;flex-direction:column;margin-top:12px;padding:9px 7px}
+  .kid-work .work-deadline span{gap:5px}
+  .work-deadline b{font-size:14px}
+  .kid-work .sum{padding:18px}
+  .kid-work .work{padding:16px 14px 38px}
+  .kid-work .numpad button{min-height:44px}
+}
+@media(max-width:368px){
+  .kid-header .brand{font-size:19px}
+  .kid-demo{font-size:10px}
+  .kid-btn.sunshine{font-size:13px;padding:10px 12px}
+  .kid-welcome{padding-inline:14px}
+  .hello-copy h1{font-size:23px}
+  .hello-copy p{max-width:146px}
+  .sky-button{width:55%}
+  .lesson-symbol{display:none}
+  .kid-tabs button{font-size:12px}
+  .kid-work .work .page-title h1{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){
+  .kid *,.kid-work *{animation:none!important;transition:none!important}
+}

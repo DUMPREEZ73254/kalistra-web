@@ -1,5 +1,5 @@
 import {test,expect} from 'bun:test'
-import { newQuiz, apply, visible, review, composition, generate, maxSize, best, roster } from './quiz'
+import { defaultDue, dayWIB, dueOf, atTime, fromWIB, newQuiz, apply, visible, review, composition, generate, maxSize, best, roster } from './quiz'
 import type { Role, Settings, Command, Quiz } from './quiz'
 
 const teacher:Role={role:'teacher'}
@@ -155,4 +155,68 @@ test('sampah bisa dibatalkan dan dipulihkan dengan riwayat lengkap',()=>{
     apply(q,teacher,{op:'restore',id:q.id})
     expect(q).toEqual(before)
   }
+})
+
+const before=Date.parse('2026-12-27T23:30:00+07:00')
+const midnight=Date.parse('2026-12-28T00:00:00+07:00')
+test('tenggat WIB untuk data lama, termasuk tepat saat berganti hari dan draf lama',()=>{
+  const q=newQuiz(setup(),teacher,before)
+  delete q.dueAt
+  expect(dueOf(q)).toBe('2026-12-27T16:59:00.000Z')
+  expect(visible(q,teacher,before).status).toBe('active')
+  expect(visible(q,teacher,midnight).status).toBe('closed')
+  expect(visible(q,me,midnight).expired).toBeTrue()
+  expect(q.status).toBe('active')
+  expect(()=>apply(q,me,{op:'begin',id:q.id,expected:0},midnight)).toThrow('habis')
+  expect(dayWIB(midnight)).toBe('2026-12-28')
+  expect(fromWIB('2026-12-28','00:00')).toBe(midnight)
+  expect(defaultDue(midnight-1)).toBe('2026-12-28T16:59:00.000Z')
+  q.status='draft'
+  expect(visible(q,teacher,midnight).status).toBe('draft')
+  expect(visible(q,teacher,midnight).dueAt).toBeUndefined()
+})
+test('pada tenggat siswa tidak dapat mulai, lanjut, simpan, kirim, atau mengulang',()=>{
+  const dueAt=new Date(midnight).toISOString()
+  const q=newQuiz(setup({dueAt}),teacher,before)
+  const start={op:'begin',id:q.id,expected:0} as const
+  const a=apply(q,me,start,before).attempt!
+  const answers=a.pairs.map(([x,y])=>x*y)
+  const save={op:'save',id:q.id,attempt:a.id,version:0,answers} as const
+  apply(q,me,save,midnight-1)
+  const old=visible(q,teacher,before)
+  expect(atTime(old,midnight).status).toBe('closed')
+  expect(()=>apply(q,other,start,midnight)).toThrow()
+  expect(()=>apply(q,me,start,midnight)).toThrow()
+  expect(()=>apply(q,me,{...save,version:1},midnight)).toThrow()
+  const send={...save,op:'submit',version:1} as const
+  expect(()=>apply(q,me,send,midnight)).toThrow()
+  expect(a.submitted).toBeNull()
+  expect(a.answers).toEqual(answers)
+  const extend={op:'extend',id:q.id,previous:dueAt,dueAt:new Date(midnight+60000).toISOString()} as const
+  expect(()=>apply(q,me,extend,midnight)).toThrow()
+  expect(()=>apply(q,teacher,{...extend,dueAt},midnight)).toThrow()
+  expect(apply(q,teacher,extend,midnight).quiz.status).toBe('active')
+  expect(()=>apply(q,teacher,extend,midnight)).toThrow()
+  expect(apply(q,me,start,midnight).attempt?.id).toBe(a.id)
+  expect(apply(q,me,send,midnight+100).quiz.attempts[0]?.score).toBe(100)
+  expect(()=>apply(q,me,{...start,expected:1},midnight+60000)).toThrow()
+  expect(review(q,teacher,a.id).score).toBe(100)
+})
+test('validasi tanggal, publikasi draf, penutupan awal dan ralat',()=>{
+  const late=new Date(before-3600000).toISOString()
+  const later=new Date(midnight+3600000).toISOString()
+  for(const dueAt of ['','salah','2026-02-30T08:35:00.000Z',late]){
+    expect(()=>newQuiz(setup({dueAt}),teacher,before)).toThrow()
+  }
+  const q=newQuiz(setup({dueAt:late},false),teacher,before)
+  const publish={op:'edit',id:q.id,publish:true,settings:{...standard,dueAt:late}} as const
+  expect(()=>apply(q,teacher,publish,before)).toThrow()
+  expect(q.status).toBe('draft')
+  apply(q,teacher,{...publish,settings:{...standard,dueAt:later}},before)
+  expect(q.dueAt).toBe(later)
+  apply(q,teacher,{op:'close',id:q.id},before)
+  expect(visible(q,me,before).manualClosed).toBeTrue()
+  expect(()=>apply(q,teacher,{op:'open',id:q.id},midnight+3600000)).toThrow()
+  apply(q,teacher,{op:'revise',id:q.id,edition:1,settings:{...standard,dueAt:new Date(midnight+7200000).toISOString()}},midnight+3600000)
+  expect(visible(q,teacher,midnight+3600000).status).toBe('closed')
 })

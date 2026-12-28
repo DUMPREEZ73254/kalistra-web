@@ -1,12 +1,15 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte'
-  import { ArrowLeft, ArrowRight, Check, Delete, Send, CircleCheck, CloudCheck } from 'lucide'
+  import { AlarmClock, ArrowLeft, ArrowRight, Check, Delete, Send, CircleCheck, CloudCheck } from 'lucide'
   import { type Attempt, type Result, type Summary, type Inputs, type Mark, best } from '../../backend/quiz'
-  import { command, readable } from './api'
+  import { command, readable, remaining, dueText, clock } from './api'
   import Icon from './Icon.svelte'
   import Brand from './Brand.svelte'
   export let quiz:Summary
   export let attempt:Attempt
+  export let now:number
+  $: locked=quiz.status!=='active'||(quiz.dueAt!==undefined&&now>=Date.parse(quiz.dueAt))
+  function stopped(){return locked||!!quiz.dueAt&&clock()>=Date.parse(quiz.dueAt)}
   export let finish:(result?:Result)=>void
 
   const key='kalistra:work:'+attempt.id
@@ -29,7 +32,7 @@
     try{sessionStorage.setItem(key,JSON.stringify({i,answers,version}))}catch{/* Server autosave stays active. */}
   }
   async function drain(){
-    while(JSON.stringify(answers)!==sent){
+    while(!stopped()&&JSON.stringify(answers)!==sent){
       const values=[...answers]
       const r=await command({op:'save',id:quiz.id,attempt:attempt.id,version,answers:values})
       version=r.attempt!.version;sent=JSON.stringify(values);error='';persist()
@@ -37,7 +40,7 @@
   }
   function flush(){
     clearTimeout(timer)
-    if(!inFlight && JSON.stringify(answers)!==sent){
+    if(!stopped() && !inFlight && JSON.stringify(answers)!==sent){
       saving=true
       inFlight=drain().finally(()=>{inFlight=undefined;saving=false})
     }
@@ -50,7 +53,7 @@
   if(JSON.stringify(answers)!==sent)queue()
   onDestroy(()=>clearTimeout(timer))
   function edit(value:string){
-    if(pending||confirming)return
+    if(pending||confirming||stopped())return
     const digits=value.replace(/[^0-9]/g,'').slice(0,3)
     answers[i]=digits===''?null:Number(digits)
     input.value=String(answers[i]??'')
@@ -75,10 +78,11 @@
     finally{pending=false}
   }
   async function submit(){
-    if(pending||answered!==answers.length)return
+    if(pending||stopped()||answered!==answers.length)return
     pending=true;error='';clearTimeout(timer)
     try{
       if(inFlight)await inFlight
+      if(stopped())return
       const result=await command({op:'submit',id:quiz.id,attempt:attempt.id,version,answers:[...answers]})
       outcome=result;mark=result.quiz.attempts.find(a=>a.id===attempt.id);sessionStorage.removeItem(key)
       window.scrollTo(0,0)
@@ -86,15 +90,23 @@
     finally{pending=false}
   }
 </script>
-<div class="work-area">
+<div class="work-area kid-work">
   <header class="topbar"><Brand/><span class="class-pill">{attempt.student} · Ke-{attempt.number} dari {quiz.limit}</span></header>
   {#if outcome && mark}
     <section class="panel finish">
       <Icon icon={CircleCheck} size={44}/><h1>Kuis terkumpul!</h1><p>{quiz.title}</p>
       <div class="score">{mark.score}</div>
       <h2>{mark.correct} dari {quiz.size} jawaban benar</h2>
-      <p>Nilai terbaikmu {best(outcome.quiz.attempts)}.{attempt.number<outcome.quiz.limit?' Kamu masih bisa mencoba sekali lagi.':' Semua kesempatan sudah digunakan.'}</p>
+      <p>Nilai terbaikmu {best(outcome.quiz.attempts)}.{outcome.quiz.status==='closed'||locked?' Kuis sudah ditutup.':attempt.number<outcome.quiz.limit?' Kamu masih bisa mencoba sekali lagi.':' Semua kesempatan sudah digunakan.'}</p>
       <button class="btn primary" on:click={()=>finish(outcome)}>Kembali ke kuis <Icon icon={ArrowRight} size={17}/></button>
+    </section>
+  {:else if locked}
+    <section class="panel finish" role="status">
+      <Icon icon={AlarmClock} size={46}/>
+      <h1>{quiz.expired?'Waktu kuis sudah habis':'Kuis sudah ditutup'}</h1>
+      <p>{quiz.title} · {dueText(quiz.dueAt)}</p>
+      <p>{pending?'Sebentar, kami sedang memeriksa kirimanmu.':'Percobaan ini belum dikumpulkan. Kalau gurumu membuka kuis lagi, kamu bisa melanjutkan dari jawaban yang sudah tersimpan.'}</p>
+      <button class="btn primary" disabled={pending} on:click={()=>finish()}>Kembali ke kuis</button>
     </section>
   {:else}
     <main class="work">
@@ -102,6 +114,12 @@
         <button class="text-btn" disabled={pending} on:click={leave}><Icon icon={ArrowLeft} size={16}/> Simpan & keluar</button>
         <small class="rowcenter"><Icon icon={CloudCheck} size={16}/>{error?'Periksa koneksi':saving||dirty?'Menyimpan…':'Tersimpan'}</small>
       </div>
+      {#if quiz.dueAt}
+        <div class="work-deadline" class:urgent={Date.parse(quiz.dueAt)-now<=300000}>
+          <span><Icon icon={AlarmClock} size={17}/>Kirim sebelum {dueText(quiz.dueAt)}</span>
+          <b>Sisa {remaining(quiz.dueAt,now)}</b>
+        </div>
+      {/if}
       <div class="page-title"><h1>{quiz.title}</h1><span>{answered}/{quiz.size} dijawab</span></div>
       <progress max={quiz.size} value={answered}></progress>
       {#if error}

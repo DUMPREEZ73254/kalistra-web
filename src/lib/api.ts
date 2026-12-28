@@ -1,8 +1,9 @@
 import { supabase } from './supabase'
 import { newQuiz, apply, review, visible, listed, need, Problem, roster } from '../../backend/quiz'
+import { minuteWIB } from '../../backend/quiz'
 import type { Command, Result, Role, Student, Quiz, Summary, Review } from '../../backend/quiz'
 
-export type Home = { role:'teacher'|'student'; name:string; code?:string; quizzes:Summary[] }
+export type Home = { serverNow?:number; role:'teacher'|'student'; name:string; code?:string; quizzes:Summary[] }
 const api = (import.meta.env.VITE_API_URL || 'https://kalistra-api.onrender.com').replace(/\/$/,'') + '/api/lms'
 const box='kalistra:local:v1'
 const key='kalistra:mode'
@@ -70,8 +71,14 @@ export async function logout(){
   sessionStorage.removeItem(studentKey)
   cleanUrl()
 }
+let offset=0
+export const clock=()=>Date.now()+(demo()?0:offset)
 export async function loadHome():Promise<Home>{
-  if(!demo())return request<Home>('')
+  if(!demo()){
+    const next=await request<Home>('')
+    if(next.serverNow)offset=next.serverNow-Date.now()
+    return next
+  }
   const role=who()
   return {role:role.role,name:role.role==='student'?role.name:'Guru Demo',quizzes:all()
     .filter(q=>listed(q,role)).map(q=>visible(q,role))}
@@ -105,6 +112,20 @@ export function readable(error:unknown){
   if(error instanceof Problem)return error.message
   return 'Ada kendala saat menyimpan perubahan. Silakan coba kembali.'
 }
-export const dateText=(v:string)=>new Date(v).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})
+export const dateText=(v:string)=>new Date(v).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'})
 export const prettyCode=(code:string)=>code.match(/.{1,4}/g)?.join('-')||code
 export const statusText={draft:'Draf',active:'Aktif',closed:'Ditutup'}
+
+export function dueText(dueAt?:string){
+  return dueAt?dateText(dueAt)+' · '+minuteWIB(Date.parse(dueAt))+' WIB':'Belum diatur'
+}
+export function remaining(dueAt:string|undefined,now:number){
+  if(!dueAt)return ''
+  const seconds=Math.ceil((Date.parse(dueAt)-now)/1000)
+  if(seconds<=0)return 'Waktu habis'
+  const hours=Math.floor(seconds/3600)
+  if(hours>=24)return Math.floor(hours/24)+' hari '+hours%24+' jam'
+  const minutes=Math.floor(seconds/60)%60
+  if(hours)return hours+' jam '+minutes+' menit'
+  return minutes+' menit '+String(seconds%60).padStart(2,'0')+' detik'
+}

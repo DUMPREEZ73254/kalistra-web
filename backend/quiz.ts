@@ -4,7 +4,7 @@ export const roster = ['Estesti', 'Dumpreez', 'Masp', 'Fizh', 'dinda'] as const
 export type Student = typeof roster[number]
 export type Level = 'Mudah' | 'Sedang' | 'Sulit'
 export type Status = 'draft' | 'active' | 'closed'
-export type Settings = { title: string; packs: number[]; size: number; limit: number; note: string }
+export type Settings = { title: string; packs: number[]; size: number; limit: number; note: string; dueAt?: string }
 export type Pair = [number, number]
 export type Inputs = (number | null)[]
 export type Role = { role: 'teacher' } | { role: 'student'; name: Student }
@@ -18,13 +18,15 @@ export type Quiz = Settings & {
   id: string; status: Status; created: string; attempts: Attempt[]
   edition?: number; correctedAt?: string; trashedAt?: string
 }
-export type Summary = Omit<Quiz, 'attempts'> & { attempts: Mark[] }
+export type Summary = Omit<Quiz, 'attempts'> & { attempts: Mark[]; expired?: boolean; manualClosed?:boolean }
 export type Review = Mark & { title: string; rows: { a: number; b: number; answer: number; key: number }[] }
 export type Command =
   | { op: 'create'; settings: Settings; publish: boolean; requestId: string }
   | { op: 'edit'; id: string; settings: Settings; publish: boolean }
   | { op: 'revise'; id: string; settings: Settings; edition: number }
-  | { op: 'close' | 'open' | 'begin' | 'trash' | 'restore'; id: string; expected?: number; edition?:number }
+  | { op: 'extend'; id: string; dueAt: string; previous: string }
+  | { op: 'close' | 'open' | 'trash' | 'restore'; id: string }
+  | { op: 'begin'; id: string; expected: number; edition?:number }
   | { op: 'save' | 'submit'; id: string; attempt: string; version: number; answers: Inputs }
 export type Result = { quiz: Summary; attempt?: Attempt }
 export class Problem extends Error {
@@ -33,6 +35,40 @@ export class Problem extends Error {
 }
 export function need(ok: unknown, message: string, status = 400): asserts ok {
   if (!ok) throw new Problem(message, status)
+}
+
+// WIB is UTC+07 all year. Store UTC instants even when the teacher is abroad.
+const WIB=7*3600000
+export const dayWIB=(time:number)=>new Date(time+WIB).toISOString().slice(0,10)
+export const minuteWIB=(time:number)=>new Date(time+WIB).toISOString().slice(11,16)
+export const fromWIB=(day:string,minute:string)=>Date.parse(day+'T'+minute+':00+07:00')
+export function defaultDue(now=Date.now()){
+  const end=fromWIB(dayWIB(now),'23:59')
+  return new Date(end<=now?end+86400000:end).toISOString()
+}
+type Schedule=Pick<Quiz,'created'|'dueAt'|'status'>
+// Legacy quizzes had only a creation time. Never write or erase old rows on a read.
+export function dueOf(q:Schedule){
+  if(q.dueAt)return q.dueAt
+  if(q.status==='draft')return undefined
+  return new Date(fromWIB(dayWIB(Date.parse(q.created)),'23:59')).toISOString()
+}
+export function atTime(q:Summary,now=Date.now()):Summary{
+  const dueAt=dueOf(q)
+  const expired=q.status!=='draft' && !!dueAt && now>=Date.parse(dueAt)
+  const manualClosed=q.manualClosed??(q.status==='closed')
+  const status:Status=q.status==='draft'?'draft':(expired||manualClosed?'closed':'active')
+  return {...q,dueAt,expired,manualClosed,status}
+}
+function checkedDue(value:unknown,now:number,requireFuture=true){
+  need(typeof value==='string' && Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString()===value,'Isi tanggal dan jam tenggat yang benar.')
+  need(!requireFuture||Date.parse(value)>now,'Tenggat sudah lewat. Pilih waktu yang akan datang.')
+  return value
+}
+function guardDeadline(q:Quiz,now:number){
+  const dueAt=dueOf(q)
+  need(!dueAt||Date.parse(dueAt)>now,'Waktu kuis sudah habis. Kuis ini sudah ditutup.',409)
 }
 export function packLevel(pack: number): Level {
   return [1,2,5,10].includes(pack) ? 'Mudah' : [3,4,6].includes(pack) ? 'Sedang' : 'Sulit'
@@ -90,21 +126,22 @@ export function generate(settings: Settings): Pair[] {
   }
   return shuffle(pairs)
 }
-export function newQuiz(cmd:Extract<Command,{op:'create'}>,who:Role):Quiz {
+export function newQuiz(cmd:Extract<Command,{op:'create'}>,who:Role,now=Date.now()):Quiz {
   need(who.role==='teacher','Hanya guru yang dapat membuat kuis.',403)
   need(typeof cmd.publish==='boolean' && uuid(cmd.requestId),'Permintaan tidak valid.')
   return {...validate(cmd.settings), id:cmd.requestId, status:cmd.publish?'active':'draft',
-    created:new Date().toISOString(), attempts:[]}
+    dueAt:checkedDue(cmd.settings.dueAt??defaultDue(now),now,cmd.publish),
+    created:new Date(now).toISOString(), attempts:[]}
 }
 export const listed=(q:Quiz,who:Role)=>who.role==='teacher'||(!q.trashedAt&&q.status!=='draft')
 
-export function visible(q:Quiz,who:Role):Summary {
+export function visible(q:Quiz,who:Role,now=Date.now()):Summary {
   need(listed(q,who),'Kuis tidak ditemukan.',404)
   const {attempts,...info}=q
-  return {...info,attempts:attempts
+  return atTime({...info,attempts:attempts
     .filter(a=>who.role==='teacher'||a.student===who.name)
     .map(({id,student,number,started,submitted,score,correct,edition,pairs})=>
-      ({id,student,number,started,submitted,score,correct,edition:edition??1,size:pairs.length}))}
+      ({id,student,number,started,submitted,score,correct,edition:edition??1,size:pairs.length}))},now)
 }
 export function review(q:Quiz,who:Role,id:string):Review {
   need(who.role==='teacher','Hanya guru yang dapat membuka pembahasan.',403)
@@ -114,11 +151,20 @@ export function review(q:Quiz,who:Role,id:string):Review {
   const mark=visible(q,who).attempts.find(t=>t.id===id)!
   return {...mark,title:a.snapshot?.title??q.title,rows:a.pairs.map(([x,y],i)=>({a:x,b:y,answer:a.answers[i]!,key:x*y}))}
 }
-export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>):Result {
+export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=Date.now()):Result {
   need(cmd.id===q.id,'Kuis tidak ditemukan.',404)
   if(q.trashedAt)need(who.role==='teacher'&&cmd.op==='restore','Kuis tidak tersedia. Muat ulang daftar kuis.',409)
   if (who.role==='teacher'){
     switch(cmd.op){
+      case 'extend': {
+        const before=dueOf(q)
+        need(before&&before===cmd.previous&&q.status!=='draft','Tenggat berubah. Muat ulang daftar kuis.',409)
+        const next=checkedDue(cmd.dueAt,now)
+        need(Date.parse(next)>Date.parse(before),'Pilih waktu setelah tenggat sebelumnya.')
+        q.dueAt=next
+        q.status='active'
+        break
+      }
       case 'trash':
         q.trashedAt=new Date().toISOString()
         break
@@ -130,6 +176,9 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>):Res
         need(q.status!=='draft','Gunakan edit draf untuk kuis ini.',409)
         need(cmd.edition===(q.edition??1),'Ada ralat yang lebih baru. Buka kembali kuis sebelum mengedit.',409)
         const revised=validate(cmd.settings)
+        const previous=dueOf(q)
+        const due=cmd.settings.dueAt??previous
+        revised.dueAt=checkedDue(due,now,due!==previous)
         need(q.attempts.every(a=>a.number<=revised.limit),
           'Percobaan kedua sudah dimulai. Pertahankan dua kesempatan.',409)
         // Backfill the settings of attempts created before quiz versioning.
@@ -140,44 +189,49 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>):Res
         }
         Object.assign(q,revised)
         q.edition=cmd.edition+1
-        q.correctedAt=new Date().toISOString()
+        q.correctedAt=new Date(now).toISOString()
         break
       }
       case 'edit':
         need(q.status==='draft' && typeof cmd.publish==='boolean','Hanya draf yang dapat diubah.',409)
-        Object.assign(q,validate(cmd.settings))
+        Object.assign(q,validate(cmd.settings),{
+          dueAt:checkedDue(cmd.settings.dueAt??q.dueAt??defaultDue(now),now,cmd.publish)
+        })
         if(cmd.publish) q.status='active'
         break
       case 'open':
+        guardDeadline(q,now)
         need(q.status==='closed','Kuis belum ditutup.',409)
         q.status='active'; break
       case 'close':
+        guardDeadline(q,now)
         need(q.status==='active','Kuis tidak aktif.',409)
         q.status='closed'; break
       default: throw new Problem('Guru tidak bisa mengerjakan kuis siswa.',403)
     }
-    return {quiz:visible(q,who)}
+    return {quiz:visible(q,who,now)}
   }
+  need(cmd.op==='begin'||cmd.op==='save'||cmd.op==='submit','Akses khusus guru.',403)
   need(q.status==='active','Kuis sudah ditutup atau belum diterbitkan.',409)
+  guardDeadline(q,now)
   const mine=q.attempts.filter(a=>a.student===who.name)
   const active=mine.find(a=>!a.submitted)
   if(cmd.op==='begin'){
-    if(active) return {quiz:visible(q,who),attempt:active}
+    if(active) return {quiz:visible(q,who,now),attempt:active}
     need(cmd.edition===undefined || cmd.edition===(q.edition??1),'Guru baru meralat kuis. Muat ulang sebelum memulai.',409)
     need(mine.length < q.limit,'Kesempatan mengerjakan sudah habis.',409)
     need(cmd.expected===mine.length,'Daftar kuis berubah. Muat ulang terlebih dahulu.',409)
     const pairs=generate(q)
     if(mine[0] && JSON.stringify(mine[0].pairs)===JSON.stringify(pairs)) pairs.reverse()
     const attempt:Attempt={id:crypto.randomUUID(),student:who.name,number:mine.length+1,
-      started:new Date().toISOString(),submitted:null,score:null,correct:null,
+      started:new Date(now).toISOString(),submitted:null,score:null,correct:null,
       pairs,answers:Array(q.size).fill(null),version:0,snapshot:validate(q),edition:q.edition??1}
     q.attempts.push(attempt)
-    return {quiz:visible(q,who),attempt}
+    return {quiz:visible(q,who,now),attempt}
   }
-  need(cmd.op==='save'||cmd.op==='submit','Akses khusus guru.',403)
   const a=mine.find(a=>a.id===cmd.attempt)
   need(a,'Pengerjaan tidak ditemukan.',404)
-  if(a.submitted && cmd.op==='submit')return {quiz:visible(q,who)}
+  if(a.submitted && cmd.op==='submit')return {quiz:visible(q,who,now)}
   need(!a.submitted && a.version===cmd.version,'Jawaban berubah di perangkat lain. Buka kembali kuis.',409)
   need(Array.isArray(cmd.answers) && cmd.answers.length===a.pairs.length && cmd.answers.every(x=>
     (x===null && cmd.op==='save') || (typeof x==='number' && Number.isInteger(x) && x>=0 && x<=999)),
@@ -187,10 +241,10 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>):Res
   if(cmd.op==='submit'){
     a.correct=a.pairs.filter(([x,y],i)=>a.answers[i]===x*y).length
     a.score=Math.round(a.correct*100/a.pairs.length)
-    a.submitted=new Date().toISOString()
-    return {quiz:visible(q,who)}
+    a.submitted=new Date(now).toISOString()
+    return {quiz:visible(q,who,now)}
   }
-  return {quiz:visible(q,who),attempt:a}
+  return {quiz:visible(q,who,now),attempt:a}
 }
 export function best(list:Mark[]):number|null {
   const scores=list.filter(a=>a.submitted).map(a=>a.score!)

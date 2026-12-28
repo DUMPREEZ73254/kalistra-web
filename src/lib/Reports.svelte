@@ -3,7 +3,7 @@
   import { resultsPath } from './navigation'
   import { ArrowLeft, Check, X, Inbox, LockKeyhole, ChevronRight, Download } from 'lucide'
   import { roster, best, type Summary, type Review } from '../../backend/quiz'
-  import { getReview, dateText, statusText, readable } from './api'
+  import { getReview, dateText, dueText, statusText, readable } from './api'
   import Icon from './Icon.svelte'
   export let quizzes:Summary[]
   export let initial:string
@@ -65,8 +65,9 @@
     <div class="panel segment">
       <div class="field-line"><label for="quiz">Pilih kuis</label><span class={'tag '+quiz.status}>{statusText[quiz.status]}</span></div>
       <select id="quiz" value={quiz.id} disabled={busy} on:change={e=>location.hash=resultsPath(e.currentTarget.value)}>
-        {#each options as q}<option value={q.id}>{q.title} · {q.size} soal · {dateText(q.created)}</option>{/each}
+        {#each options as q}<option value={q.id}>{q.title} · {q.size} soal · Dibuat {dateText(q.created)}</option>{/each}
       </select>
+      <p class="hint">Tenggat · {dueText(quiz.dueAt)}</p>
       <div class="scores">
         <div><small>Mengumpulkan</small><strong>{done.length}/5</strong></div>
         <div><small>Rata-rata terbaik</small><strong>{mean}</strong></div>
@@ -80,7 +81,7 @@
       {#each rows as row,i}
         <div class="learner report">
           <div class={'avatar tint'+i}>{row.name[0]?.toUpperCase()}</div>
-          <div class="grow"><strong>{row.name}</strong><small>{row.ongoing?'Sedang mengerjakan':row.marks.length?'Sudah mengumpulkan':'Belum mulai'}</small></div>
+          <div class="grow"><strong>{row.name}</strong><small>{row.ongoing?(quiz.status==='closed'?'Percobaan belum dikirim':'Sedang mengerjakan'):row.marks.length?'Sudah mengumpulkan':quiz.status==='closed'?'Tidak mengumpulkan':'Belum mulai'}</small></div>
           {#if row.marks.length}
             <div class="grades">{#each row.marks as m}
               <button class="btn secondary" disabled={busy} aria-label={row.name+' percobaan '+m.number+', nilai '+m.score} on:click={()=>location.hash=resultsPath(quiz!.id,m.id)}>
