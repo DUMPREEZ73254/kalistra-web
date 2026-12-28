@@ -33,6 +33,10 @@
     {id:'students',text:'Siswa',icon:UsersRound,href:'#/siswa'}
   ]
   let now=Date.now()
+  const publicTitle=document.title
+  const guide=document.getElementById('tentang-kalistra')
+  const alternateEntry=['demo','siswa'].some(key=>new URLSearchParams(location.search).has(key))
+  $: if(guide)guide.hidden=starting||!!home||localStudent
   $: view=home?{...home,quizzes:home.quizzes.map(q=>atTime(q,now))}:null
   $: teacher=home?.role==='teacher'
   $: activeTab=seed?'list':page
@@ -193,7 +197,10 @@
 </script>
 
 <svelte:head>
-  <title>{teacher&&!localStudent?(crumbs.at(-1)?.text??'Dashboard')+' · Kalistra':'Kalistra · Kelas Perkalian'}</title>
+  <title>{teacher&&!localStudent?(crumbs.at(-1)?.text??'Dashboard')+' · Kalistra':home?'Kalistra · Kelas Perkalian':publicTitle}</title>
+  {#if home || localStudent || alternateEntry}
+    <meta name="robots" content="noindex, nofollow" />
+  {/if}
 </svelte:head>
 
 {#snippet trail()}

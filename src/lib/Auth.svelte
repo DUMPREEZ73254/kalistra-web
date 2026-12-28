@@ -54,14 +54,14 @@
         <h1>Yuk, belajar<br/><em>perkalian!</em></h1>
         <p>Kerjakan kuis dari gurumu, lihat nilaimu, dan kumpulkan stiker lucu!</p>
       {:else}
-        <h1>Perkalian jadi<br/>lebih <em>seru.</em></h1>
-        <p>Susun kuis, bagikan ke siswa, dan pantau hasil belajar dalam satu kelas.</p>
+        <div class="cover-motto">Perkalian jadi<br/>lebih <em>seru.</em></div>
+        <p>Buat kuis perkalian 1–10, bagikan ke siswa kelas 3 SD, dan pantau hasil belajar mereka di Kalistra.</p>
       {/if}
     </div>
     <div class="login-friends"><SchoolFriends {looking} shy={visible}/></div>
     <div class="cover-foot"><i></i>Kelas 3 SD <span>·</span> Matematika <span>·</span> Perkalian 1–10</div>
   </section>
-  <section class="auth-side">
+  <section class="auth-side" data-nosnippet>
     <div class="auth-panel">
       <div class="small-brand"><Brand/><div class="mobile-friends"><SchoolFriends {looking} shy={visible} compact/></div></div>
       {#if localStudent}
@@ -108,6 +108,7 @@
         <div class="divider">atau</div>
         <button disabled={busy} class="btn secondary full" on:click={trial}><Icon icon={Play} size={17}/> Coba kelas demo</button>
         <p class="hint center">Tanpa akun · Data demo tersimpan di browser ini</p>
+        <a class="guide-link" href="#tentang-kalistra">Tentang Kalistra <span aria-hidden="true">↓</span></a>
       {/if}
     </div>
   </section>

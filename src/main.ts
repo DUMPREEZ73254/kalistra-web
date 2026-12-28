@@ -1,5 +1,6 @@
 import { mount } from 'svelte'
 import './app.css'
+import './guide.css'
 import App from './App.svelte'
 import './pages.css'
 

@@ -80,7 +80,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);
 .cover:after{content:'';z-index:-1;position:absolute;width:75%;aspect-ratio:1;border:1px solid #ffffff1a;border-radius:50%;left:-43%;top:57%;box-shadow:0 0 0 60px #ffffff06,0 0 0 130px #ffffff05}
 .cover .brand img{box-shadow:0 0 0 1px #ffffff58;border-radius:12px}
 .cover-title{margin-top:auto;padding-top:7vh}
-.cover-title h1{font-size:clamp(49px,5vw,94px);letter-spacing:-.065em;line-height:1.11}
+.cover-title h1,.cover-motto{font:800 clamp(49px,5vw,94px)/1.11 var(--title);letter-spacing:-.05em;word-spacing:.09em}
 .cover-title em{font-style:normal;color:#ffdc76}
 .cover-title p{margin-top:2.4vh;color:#eeeaff;max-width:410px;font-size:clamp(16px,1.3vw,21px);line-height:1.6}
 .paper-art{width:130%;margin:1vh -15%;height:clamp(245px,39vh,500px);align-self:center}
@@ -209,4 +209,3 @@ details p{font-size:13px;margin-top:10px}
 .builder-side>.rowcenter{justify-content:center;font-size:12px}
 .builder-side .error{margin:0}
 h1,h2,h3{word-spacing:.045em}
-.cover-title h1{letter-spacing:-.05em;word-spacing:.09em}
