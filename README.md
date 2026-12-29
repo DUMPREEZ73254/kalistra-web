@@ -10,7 +10,7 @@ Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di B
 1. Dari **Dashboard**, pilih **+ Buat kuis** atau buka **Deploy Kuis**. Beri nama, pilih paket, jumlah soal, satu atau dua kesempatan serta tanggal dan jam tutup dalam WIB. Catatan bisa dikosongkan. Simpan draf untuk dilanjutkan, atau terbitkan ke semua siswa.
 2. Di kelas online, buka **Siswa → Tambah siswa**. Isi nama dan nomor absen lalu pilih **Buat akun**. Unduh kartu dan serahkan sandinya secara terpisah. Kata sandi hanya tampil saat dibuat atau direset.
 3. Buka [halaman siswa](https://kalistra-web.onrender.com/?siswa=1) di perangkat atau profil browser lain. Masukkan username di kartu dan kata sandi dari guru. Khusus demo lokal, pilih **Coba jadi siswa** lalu gunakan salah satu nama contoh sebagai sandi. Pilih **Mulai kuis** dan isi jawaban. **Simpan & keluar** akan mempertahankan percobaan yang sama.
-4. Sesudah semua soal terjawab, pilih **Kumpulkan** lalu konfirmasi. Siswa mendapat nilai, jumlah jawaban benar dan nilai terbaiknya.
+4. Sesudah semua soal terjawab, pilih **Kumpulkan** lalu konfirmasi. Pilih **Lihat jawaban** di layar hasil atau di **Nilai Saya → judul kuis → percobaan**. Tampilan **Yang salah** mempertahankan nomor asli. Pilih **Semua soal** untuk memeriksa seluruh jawaban. **Cara menghitung** menunjukkan baris titik dan penjumlahan berulang.
 5. Di demo pilih **Kembali ke guru**. Guru membuka **Hasil Kuis** dan memilih salah satu nilai untuk melihat soal, jawaban siswa dan kunci dari percobaan itu. Tombol perbarui ada di bagian atas. CSV berisi nilai setiap percobaan dan nilai terbaik.
 6. Gunakan **Kuis Saya** untuk mengubah draf, menduplikasi, menutup, atau membuka kembali kuis. Penutupan menjeda akses siswa dan tetap menyimpan hasil.
 
@@ -21,7 +21,7 @@ Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di B
 - **Beranda** menampilkan semua kuis yang dibagikan, ringkasan profil dan stiker. Tugas yang masih perlu dikirim diurutkan mulai dari tenggat terdekat. Ketuk maskot untuk mendapat semangat.
 - **Kuis Saya** mengelompokkan tugas menurut tenggat WIB (**Hari ini** dan **Mendatang**), status pengumpulan dan kesempatan **Susulan**. **Terlewat** hanya berisi kuis siswa yang sudah ditutup tanpa pengumpulan. Kuis yang berakhir sebelum siswa bergabung berlabel **Arsip** dan muncul di **Semua** serta **Ditutup**.
 - **Saat mengerjakan kuis**, teman dari **Profilku** memberi semangat berdasarkan jumlah soal yang terisi. Ketuk maskot atau **Tos!** untuk menyapanya. Setelah kiriman berhasil, maskot menyambut siswa sesuai jumlah jawaban benar. Nilai susulan tetap mengikuti batas yang berlaku.
-- **Nilai Saya** menampilkan nilai tiap percobaan, jumlah benar, rata-rata dan nilai terbaik. Hasil hanya mencakup kuis siswa tersebut.
+- **Nilai Saya** menampilkan nilai tiap percobaan, jumlah benar, rata-rata dan nilai terbaik. Server memeriksa kelas dan pemilik percobaan setiap kali pembahasan diminta. Siswa hanya dapat melihat soal, jawaban dan kunci percobaan miliknya yang sudah dikirim, termasuk setelah kuis ditutup atau diralat. Membuka pembahasan tidak mengurangi kesempatan.
 - **Profilku** menyediakan lima maskot. Di kelas online, pilihan siswa tersimpan di akun dan berlaku di semua perangkat. Saat siswa pertama kali membuka versi baru, pilihan lama di browser ini ikut tersimpan jika belum ada pilihan di akun. Di kelas demo, pilihan hanya tersimpan di browser. Stiker dihitung dari hasil yang sudah dikirim.
 
 ## Monitoring dan notifikasi

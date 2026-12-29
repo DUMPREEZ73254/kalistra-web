@@ -8,6 +8,7 @@
   import Brand from './Brand.svelte'
   import Icon from './Icon.svelte'
   import Buddy from './Buddy.svelte'
+  import StudentReview from './StudentReview.svelte'
   import Sky from './Sky.svelte'
   import Messages from './Messages.svelte'
   import type { MailCommand } from '../../backend/mail'
@@ -260,7 +261,7 @@
       </div>
     {:else if page==='nilai'}
       <h1>Nilai Saya</h1>
-      <p>Nilai terbaikmu yang dihitung. Ketuk judul kuis untuk melihat setiap percobaan.</p>
+      <p>Nilai terbaikmu yang dihitung. Ketuk judul kuis, lalu pilih <b>Lihat jawaban</b>.</p>
       <div class="kid-results">
         <div><Icon icon={CircleCheck}/><span>Kuis terkumpul</span><strong>{finished.length}</strong></div>
         <div><Icon icon={Target}/><span>Rata-rata</span><strong>{average??'–'}</strong></div>
@@ -274,10 +275,13 @@
       {#each finished as q (q.id)}
         <details class="kid-panel kid-mark">
           <summary><Icon icon={Medal} size={25}/><div class="grow"><h3>{q.title}</h3><small>{done(q).length} dari {q.limit} percobaan dikirim</small></div><b>{best(q.attempts)}</b><Icon icon={ChevronDown}/></summary>
-          {#each done(q) as a}
-            <div class="kid-attempt"><div><b>Percobaan {a.number} · {a.correct} dari {a.size??q.size} benar</b>
+          {#each done(q) as a (a.id)}
+            <div class="kid-attempt"><div class="attempt-info"><b>Percobaan {a.number} · {a.correct} dari {a.size??q.size} benar</b>
               <small>{a.late?'Terlambat':'Tepat waktu'} · {dueText(a.submitted!)} · Versi {a.edition??1}</small>
-              {#if a.late}<small>Nilai asli {a.rawScore} · Maksimal {lateCap} untuk susulan</small>{/if}</div><b>Nilai {a.score}</b></div>
+              {#if a.late}<small>Nilai asli {a.rawScore} · Maksimal {lateCap} untuk susulan</small>{/if}</div>
+              <b>Nilai {a.score}</b>
+              <StudentReview quizId={q.id} attemptId={a.id} {pick}/>
+            </div>
           {/each}
           {#if canStart(q)}<button class="kid-link" disabled={busy} on:click={()=>begin(q)}>{label(q)} <Icon icon={ArrowRight} size={16}/></button>{/if}
         </details>

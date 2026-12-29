@@ -127,9 +127,10 @@
 .kid-mark summary>svg{color:var(--accent)}
 .kid-mark summary>b{font-size:28px;font-weight:950;color:#5c42c0}
 .kid-mark small{margin-top:4px;color:var(--muted)}
-.kid-attempt{justify-content:space-between;padding-top:15px;margin-top:15px;border-top:1px solid var(--edge);font-size:15px}
+.kid-attempt{gap:17px;padding-top:15px;margin-top:15px;border-top:1px solid var(--edge);font-size:15px}
+.attempt-info{flex:1;min-width:0}
 .kid-attempt>b{white-space:nowrap;color:#0c7856}
-.kid-mark button{margin-top:14px}
+.kid-mark>.kid-link{margin-top:14px}
 .profile-screen{align-items:start}
 .picker{padding:30px}
 .picker h1,.learning h1,.kid-main>h1{margin-bottom:7px}
@@ -258,7 +259,8 @@
   .kid-mark summary{gap:9px}
   .kid-mark summary h3{font-size:17px}
   .kid-mark summary>b{font-size:22px}
-  .kid-attempt{font-size:13px}
+  .kid-attempt{font-size:13px;flex-wrap:wrap;gap:12px}
+  .kid-attempt>.see-answers{width:100%}
   .kid-main>p,.learning>p,.picker>p{font-size:14px}
   .animal-row{grid-template-columns:repeat(3,1fr);margin:18px 0}
   .picker{padding:20px}

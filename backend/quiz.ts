@@ -197,11 +197,12 @@ export function visible(q:Quiz,who:Role,now=Date.now()):Summary {
         answered:answers.filter(n=>n!==null).length}))},now)
 }
 export function review(q:Quiz,who:Role,id:string):Review {
-  need(who.role==='teacher','Hanya guru yang dapat membuka pembahasan.',403)
+  // Use the same class and student visibility rules as the results list.
+  // Missing, unfinished and other pupils' attempts share the same response.
   need(!q.trashedAt,'Pulihkan kuis untuk melihat hasil.',409)
-  const a=q.attempts.find(t=>t.id===id)
-  need(a?.submitted,'Pembahasan tersedia setelah siswa mengumpulkan kuis.',404)
-  const mark=visible(q,who).attempts.find(t=>t.id===id)!
+  const mark=visible(q,who).attempts.find(t=>t.id===id)
+  need(mark?.submitted,'Pembahasan belum tersedia untuk percobaan ini.',404)
+  const a=q.attempts.find(t=>t.id===mark.id && t.student===mark.student)!
   return {...mark,title:a.snapshot?.title??q.title,rows:a.pairs.map(([x,y],i)=>({a:x,b:y,answer:a.answers[i]!,key:x*y}))}
 }
 function mail(q:Quiz,who:Role,cmd:MailCommand,now:number){

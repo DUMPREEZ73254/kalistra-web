@@ -102,7 +102,7 @@ const app = new Elysia({serve:{maxRequestBodySize:32768}})
     set.status=500
     return {message:'Server belum dapat memproses permintaan.'}
   })
-  .get('/',()=>({message:'KALISTRA API berhasil dijalankan!',status:'success',version:'lms-7'}))
+  .get('/',()=>({message:'KALISTRA API berhasil dijalankan!',status:'success',version:'lms-8'}))
   .post('/api/lms/join',({request,body})=>join(request,body))
   .post('/api/lms/logout',async({request})=>{
     const key=request.headers.get('Authorization')||''
@@ -125,7 +125,6 @@ const app = new Elysia({serve:{maxRequestBodySize:32768}})
   .post('/api/lms/quiz',async({request,body})=>command(await identify(request),body as Command))
   .get('/api/lms/review/:quiz/:attempt',async({request,params})=>{
     const who=await identify(request)
-    need(who.role==='teacher','Akses khusus guru.',403)
     return review((await lookup(params.quiz,who.owner)).quiz,who,params.attempt)
   })
   .listen({port:Number(Bun.env.PORT || 3000),hostname:'0.0.0.0'})

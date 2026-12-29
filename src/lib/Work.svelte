@@ -6,6 +6,7 @@
   import Icon from './Icon.svelte'
   import Brand from './Brand.svelte'
   import QuizBuddy from './QuizBuddy.svelte'
+  import StudentReview from './StudentReview.svelte'
   import { progressCheer, resultCheer } from './quizCheers'
   export let name:string
   export let pick:number
@@ -124,7 +125,10 @@
           <p class="late-note"><b>Terlambat</b> · Nilai asli {mark.rawScore}. Nilai susulan paling tinggi {lateCap}.</p>
         {/if}
         <p>{mark.late?'Susulan sudah selesai.':outcome.quiz.status==='closed'||locked?'Kuis sudah ditutup.':attempt.number<outcome.quiz.limit?'Kamu masih bisa mencoba sekali lagi.':'Semua kesempatan sudah digunakan.'}</p>
-        <button class="btn primary full" on:click={()=>finish(outcome)}>Kembali ke kuis <Icon icon={ArrowRight} size={17}/></button>
+        <div class="result-actions">
+          <StudentReview quizId={quiz.id} attemptId={mark.id} {pick}/>
+          <button class="btn primary full" on:click={()=>finish(outcome)}>Kembali ke kuis <Icon icon={ArrowRight} size={17}/></button>
+        </div>
       </div>
     </section>
   {:else if locked}
@@ -222,7 +226,8 @@
   .results-body p{margin-inline:auto;font-size:15px}
   .results-body .which{font-weight:750;margin-top:3px}
   .results-body .late-note{margin-bottom:12px;font-size:14px}
-  .results-body .btn{margin-top:18px}
+  .result-actions{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .result-actions .btn{margin-top:0}
   .result-stats,.facts>div,.facts>div>span:first-child,.medallion{display:flex;justify-content:center;align-items:center}
   .result-stats{gap:25px;margin:19px auto 20px}
   .medallion{flex-direction:column;width:118px;aspect-ratio:1;flex:none;
@@ -281,6 +286,7 @@
   }
   @media(max-width:480px){
     .kid-work .finish.celebration{margin-top:16px}
+    .result-actions{grid-template-columns:1fr;gap:10px}
     .results-body{padding:18px 16px 23px}
     .results-body h1{font-size:26px}
     .result-stats{gap:14px;margin-block:16px}

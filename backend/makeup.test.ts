@@ -81,6 +81,8 @@ test('nilai susulan dibatasi 80, nilai asli tetap tersedia, hanya satu kiriman',
     apply(q,fresh,cmd,due+7000)
     expect(q.attempts).toHaveLength(1)
     expect(review(q,teacher,attempt.id).score).toBe(Math.min(score,80))
+    expect(review(q,fresh,attempt.id)).toMatchObject({late:true,score:Math.min(score,80),rawScore:score})
+    expect(()=>review(q,pupil,attempt.id)).toThrow()
     expect(overview(visible(q,teacher,due+6000),roster).missing.map(r=>r.name)).toEqual([pupil.name])
   }
 })
