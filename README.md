@@ -20,6 +20,7 @@ Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di B
 
 - **Beranda** menampilkan semua kuis yang dibagikan, ringkasan profil dan stiker. Tugas yang masih perlu dikirim diurutkan mulai dari tenggat terdekat. Ketuk maskot untuk mendapat semangat.
 - **Kuis Saya** mengelompokkan tugas menurut tenggat WIB (**Hari ini** dan **Mendatang**), status pengumpulan dan kesempatan **Susulan**. **Terlewat** hanya berisi kuis siswa yang sudah ditutup tanpa pengumpulan. Kuis yang berakhir sebelum siswa bergabung berlabel **Arsip** dan muncul di **Semua** serta **Ditutup**.
+- **Saat mengerjakan kuis**, teman dari **Profilku** memberi semangat berdasarkan jumlah soal yang terisi. Ketuk maskot atau **Tos!** untuk menyapanya. Setelah kiriman berhasil, maskot menyambut siswa sesuai jumlah jawaban benar. Nilai susulan tetap mengikuti batas yang berlaku.
 - **Nilai Saya** menampilkan nilai tiap percobaan, jumlah benar, rata-rata dan nilai terbaik. Hasil hanya mencakup kuis siswa tersebut.
 - **Profilku** menyediakan lima maskot. Di kelas online, pilihan siswa tersimpan di akun dan berlaku di semua perangkat. Saat siswa pertama kali membuka versi baru, pilihan lama di browser ini ikut tersimpan jika belum ada pilihan di akun. Di kelas demo, pilihan hanya tersimpan di browser. Stiker dihitung dari hasil yang sudah dikirim.
 

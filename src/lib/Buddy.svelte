@@ -1,9 +1,13 @@
+<script module lang="ts">
+  export const coats=['#ffb342','#fff8ee','#cf8751','#8ed974','#3c5391']
+</script>
+
 <script lang="ts">
   export let pick=0
   export let happy=false
-  const colors=['#ffb342','#fff8ee','#cf8751','#8ed974','#3c5391']
+  export let lively=false
   const ear=['#ff8880','#ffadbc','#f4c099','#ccfba5','#99bbfd']
-  $: c=colors[pick]
+  $: c=coats[pick]
 </script>
 <svg class="buddy" viewBox="0 0 148 144" fill="none" aria-hidden="true">
   {#if pick===0}
@@ -36,14 +40,16 @@
     <path d="M74 68C41 29 21 72 22 96Q29 136 74 136Q119 136 126 96C127 72 107 29 74 68" fill="white"/>
   {/if}
   <g transform={pick===3?'translate(0 -29)':'translate(0 0)'}>
-    {#each pick===3?[39,109]:[46,102] as x}
-      {#if happy}
-        <path d={'M'+(x-8)+' 80q8-15 16 0'} stroke="#2b2552" stroke-width="5.5" stroke-linecap="round"/>
-      {:else}
-        <ellipse cx={x} cy="77" rx="7" ry="9" fill="#2a254d"/>
-        <circle cx={x+2} cy="74" r="2.6" fill="white"/>
-      {/if}
-    {/each}
+    <g class:blink={lively && !happy}>
+      {#each pick===3?[39,109]:[46,102] as x}
+        {#if happy}
+          <path d={'M'+(x-8)+' 80q8-15 16 0'} stroke="#2b2552" stroke-width="5.5" stroke-linecap="round"/>
+        {:else}
+          <ellipse cx={x} cy="77" rx="7" ry="9" fill="#2a254d"/>
+          <circle cx={x+2} cy="74" r="2.6" fill="white"/>
+        {/if}
+      {/each}
+    </g>
   </g>
   {#each [35,113] as x}<ellipse cx={x} cy={pick===3?78:94} rx="9" ry="5.7" fill="#ff8491" opacity=".76"/>{/each}
   {#if pick===3}
@@ -60,3 +66,8 @@
     {/if}
   {/if}
 </svg>
+
+<style>
+  .blink{transform-box:fill-box;transform-origin:center;animation:blink 5.5s ease-in-out infinite}
+  @keyframes blink{0%,72%,76%,100%{transform:scaleY(1)}74%{transform:scaleY(.08)}}
+</style>

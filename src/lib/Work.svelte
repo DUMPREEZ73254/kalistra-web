@@ -1,11 +1,14 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte'
-  import { AlarmClock, ArrowLeft, ArrowRight, Check, Delete, Send, CircleCheck, CloudCheck } from 'lucide'
+  import { AlarmClock, ArrowLeft, ArrowRight, Check, Delete, CircleCheck, CloudCheck, Trophy } from 'lucide'
   import { type Attempt, type Result, type Summary, type Inputs, type Mark, best, deadlineFor, lateCap } from '../../backend/quiz'
   import { command, readable, remaining, dueText, clock } from './api'
   import Icon from './Icon.svelte'
   import Brand from './Brand.svelte'
+  import QuizBuddy from './QuizBuddy.svelte'
+  import { progressCheer, resultCheer } from './quizCheers'
   export let name:string
+  export let pick:number
   export let quiz:Summary
   export let attempt:Attempt
   export let now:number
@@ -25,6 +28,7 @@
       if(Number.isInteger(cached.i)&&cached.i>=0&&cached.i<answers.length)i=cached.i
     }
   }catch{sessionStorage.removeItem(key)}
+  let resultTitle:HTMLHeadingElement | undefined
   let confirming=false, pending=false, saving=false, outcome:Result|undefined, mark:Mark|undefined
   let timer:ReturnType<typeof setTimeout>, inFlight:Promise<void>|undefined
   $: answered=answers.filter(x=>x!==null).length
@@ -87,6 +91,8 @@
       if(stopped())return
       const result=await command({op:'submit',id:quiz.id,attempt:attempt.id,version,answers:[...answers]})
       outcome=result;mark=result.quiz.attempts.find(a=>a.id===attempt.id);sessionStorage.removeItem(key)
+      await tick()
+      resultTitle?.focus({preventScroll:true})
       window.scrollTo(0,0)
     }catch(e){error=readable(e)}
     finally{pending=false}
@@ -95,13 +101,31 @@
 <div class="work-area kid-work">
   <header class="topbar"><Brand/><span class="class-pill"><span class="work-name">{name}</span> · {quiz.makeupOpen?'Susulan':'Ke-'+attempt.number+' dari '+quiz.limit}</span></header>
   {#if outcome && mark}
-    <section class="panel finish">
-      <Icon icon={CircleCheck} size={44}/><h1>Kuis terkumpul!</h1><p>{quiz.title}</p>
-      <div class="score">{mark.score}</div>
-      <h2>{mark.correct} dari {quiz.size} jawaban benar</h2>
-      {#if mark.late}<p><b>Terlambat</b> · Nilai asli {mark.rawScore}. Nilai susulan paling tinggi {lateCap}.</p>{/if}
-      <p>Nilai terbaikmu {best(outcome.quiz.attempts)}.{mark.late?' Susulan sudah selesai.':outcome.quiz.status==='closed'||locked?' Kuis sudah ditutup.':attempt.number<outcome.quiz.limit?' Kamu masih bisa mencoba sekali lagi.':' Semua kesempatan sudah digunakan.'}</p>
-      <button class="btn primary" on:click={()=>finish(outcome)}>Kembali ke kuis <Icon icon={ArrowRight} size={17}/></button>
+    <section class="panel finish celebration" aria-labelledby="quiz-sent">
+      <QuizBuddy {pick} mode="result" message={resultCheer(name,mark.correct,quiz.size)}/>
+      <div class="results-body">
+        <h1 id="quiz-sent" tabindex="-1" bind:this={resultTitle}>Kuis terkumpul!</h1>
+        <p class="which">{quiz.title}</p>
+        <div class="result-stats">
+          <div class="medallion">
+            <span>Nilaimu</span>
+            <strong class="score">{mark.score}</strong>
+          </div>
+          <div class="facts">
+            <div><span class="check"><Icon icon={CircleCheck} size={20} weight={2.5}/></span>
+              <span><b>{mark.correct} dari {quiz.size}</b> jawaban benar</span>
+            </div>
+            <div><span class="cup"><Icon icon={Trophy} size={20} weight={2.5}/></span>
+              <span>Nilai terbaikmu <b>{best(outcome.quiz.attempts)}</b></span>
+            </div>
+          </div>
+        </div>
+        {#if mark.late}
+          <p class="late-note"><b>Terlambat</b> · Nilai asli {mark.rawScore}. Nilai susulan paling tinggi {lateCap}.</p>
+        {/if}
+        <p>{mark.late?'Susulan sudah selesai.':outcome.quiz.status==='closed'||locked?'Kuis sudah ditutup.':attempt.number<outcome.quiz.limit?'Kamu masih bisa mencoba sekali lagi.':'Semua kesempatan sudah digunakan.'}</p>
+        <button class="btn primary full" on:click={()=>finish(outcome)}>Kembali ke kuis <Icon icon={ArrowRight} size={17}/></button>
+      </div>
     </section>
   {:else if locked}
     <section class="panel finish" role="status">
@@ -132,14 +156,18 @@
         </div>
       {/if}
       {#if confirming}
-        <section class="panel finish compact">
-          <Icon icon={Send} size={38}/><h2>Kumpulkan jawaban?</h2>
+        <section class="panel finish compact review">
+          <QuizBuddy {pick} mode="check" message="Sudah kamu periksa? Kalau siap, yuk kirim!" />
+          <h2>Kumpulkan jawaban?</h2>
           <p>Semua {quiz.size} soal terjawab. Setelah dikumpulkan, jawaban di percobaan ini tidak bisa diubah lagi.</p>
           <button class="btn primary full" disabled={pending} on:click={submit}>{pending?'Mengirim…':'Ya, kumpulkan'}</button>
           <button class="btn secondary full" disabled={pending} on:click={()=>confirming=false}>Periksa lagi</button>
         </section>
       {:else}
-        <div class="work-grid">
+        <div class="work-grid" class:many={quiz.size>15}>
+          <div class="companion-slot">
+            <QuizBuddy {pick} {answered} message={progressCheer(answered,quiz.size,i)}/>
+          </div>
           <section class="panel sum">
             <div class="label-top">SOAL {i+1} DARI {quiz.size}</div>
             <div class="expression" aria-live="polite">
@@ -164,7 +192,7 @@
             <h3>Nomor soal</h3>
             <div class="number-list">
               {#each answers as value,index}
-                <button class:filled={value!==null} class:here={i===index} aria-label={'Soal '+(index+1)+(value!==null?' terjawab':' kosong')} disabled={pending} on:click={()=>move(index)}>{index+1}</button>
+                <button class:filled={value!==null} class:here={i===index} aria-current={i===index?"step":undefined} aria-label={'Soal '+(index+1)+(value!==null?' terjawab':' kosong')} disabled={pending} on:click={()=>move(index)}>{index+1}</button>
               {/each}
             </div>
             <small class="rowcenter"><Icon icon={Check} size={15}/> Hijau berarti sudah dijawab.</small>
@@ -180,4 +208,86 @@
 <style>
   .late-note{background:#fff1c7;color:#80500c;font-weight:750;padding:10px 15px;border-radius:12px;margin-top:10px}
   .work-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:clamp(50px,20vw,260px)}
+  .work-grid{grid-template-areas:'sum nav' 'sum friend';grid-template-rows:auto 1fr;row-gap:17px}
+  .sum{grid-area:sum}
+  .companion-slot{grid-area:friend;align-self:stretch;display:grid;min-width:0}
+  .navigator{grid-area:nav;padding:22px}
+  .navigator .note{margin-bottom:0}
+  .work-grid .navigator{margin:0}
+  .kid-work .finish.celebration,.kid-work .finish.review{padding:0;overflow:hidden;gap:0;margin:clamp(16px,4vh,56px) auto 32px}
+  .work .finish.review{padding:0 26px 26px;gap:15px;margin:0 auto;width:100%}
+  .review :global(.companion){align-self:center;width:calc(100% + 52px);margin-bottom:9px}
+  .results-body{width:100%;padding:22px 28px 26px}
+  .results-body h1{font-size:30px;outline:none}
+  .results-body p{margin-inline:auto;font-size:15px}
+  .results-body .which{font-weight:750;margin-top:3px}
+  .results-body .late-note{margin-bottom:12px;font-size:14px}
+  .results-body .btn{margin-top:18px}
+  .result-stats,.facts>div,.facts>div>span:first-child,.medallion{display:flex;justify-content:center;align-items:center}
+  .result-stats{gap:25px;margin:19px auto 20px}
+  .medallion{flex-direction:column;width:118px;aspect-ratio:1;flex:none;
+    border-radius:50%;background:#f1edff;box-shadow:inset 0 0 0 6px #d9d1ff,inset 0 0 0 10px white;color:#5a3dcb;font-size:14px;font-weight:850}
+  .finish .result-stats .score{display:block;width:auto;height:auto;font:1000 44px/1 var(--round);color:inherit;
+    background:none;box-shadow:none;margin:1px 0 0;letter-spacing:-.05em}
+  .facts{display:grid;gap:14px;text-align:left;line-height:1.3;font-size:15px}
+  .facts>div{gap:10px;justify-content:flex-start}
+  .facts>div>span:first-child{flex:none;width:36px;height:36px;border-radius:12px}
+  .facts b{font-weight:950}
+  .check{background:#ddf9ee;color:#007a61}
+  .cup{background:#fff2c9;color:#ab6106}
+  @media(min-width:761px){
+    .work-grid.many .navigator{padding:16px 20px}
+    .work-grid.many .sum{align-self:stretch;max-height:560px;display:grid;grid-template-columns:minmax(0,1fr);align-content:space-evenly}
+    .work-grid.many .sum .numpad{margin:0;width:100%}
+    .work-grid.many .sum .expression{margin-block:14px}
+    .work-grid.many .number-list{gap:6px;margin:12px auto}
+    .work-grid.many .number-list button{aspect-ratio:auto;min-height:36px}
+    .work-grid.many .note{margin-top:9px;padding:9px 12px}
+  }
+  @media(min-width:761px) and (max-height:810px){
+    .kid-work .topbar{min-height:60px;padding-block:9px}
+    .kid-work .work{padding-block:14px 20px}
+    .work .work-deadline{margin-top:11px;padding-block:9px}
+    .kid-work .work .page-title{margin-top:10px}
+    .work progress{margin-bottom:12px}
+    .kid-work .sum{padding-block:20px}
+    .kid-work .sum .expression{margin:16px 0}
+    .kid-work .sum .numpad{margin:14px auto 18px;gap:10px}
+    .kid-work .sum .numpad button{min-height:48px}
+    .work-grid .navigator{padding:18px 22px}
+    .work-grid .number-list{margin:12px 0}
+    .work-grid .number-list button{aspect-ratio:auto;min-height:40px}
+    .work-grid .navigator .note{padding:10px;margin-top:10px}
+    .kid-work .finish.celebration{margin-top:16px}
+  }
+  @media(max-width:760px){
+    .work-grid{grid-template-areas:'friend' 'sum' 'nav';grid-template-rows:auto auto auto;row-gap:14px}
+    .navigator{padding:18px}
+    .kid-work .sum .expression{margin:13px 0 15px}
+    .kid-work .sum .numpad{margin-top:12px}
+    .work .finish.review{padding:0 18px 20px;gap:11px}
+    .review :global(.companion){width:calc(100% + 36px)}
+  }
+  @media(max-width:760px) and (max-height:775px){
+    .kid-work .topbar{min-height:54px;padding-block:8px}
+    .kid-work .work{padding-top:10px}
+    .kid-work .work .page-title{margin-top:10px}
+    .work .work-deadline{margin-top:7px;padding-block:6px}
+    .work progress{margin-bottom:6px}
+    .kid-work .sum{padding-block:13px}
+    .kid-work .sum .spread{margin-top:14px}
+    .kid-work .sum .numpad{gap:9px;margin:10px 0 14px}
+    .kid-work .sum .expression{margin:8px 0}
+  }
+  @media(max-width:480px){
+    .kid-work .finish.celebration{margin-top:16px}
+    .results-body{padding:18px 16px 23px}
+    .results-body h1{font-size:26px}
+    .result-stats{gap:14px;margin-block:16px}
+    .medallion{width:96px;font-size:13px}
+    .finish .result-stats .score{font-size:35px}
+    .facts{font-size:14px;gap:10px}
+    .facts>div{gap:8px}
+    .facts>div>span:first-child{width:32px;height:32px}
+  }
 </style>

@@ -12,6 +12,7 @@
   import Collection from './lib/Collection.svelte'
   import Reports from './lib/Reports.svelte'
   import Work from './lib/Work.svelte'
+  import { mascotFor } from '../backend/mascot'
 
   import Student from './lib/Student.svelte'
   import Dashboard from './lib/Dashboard.svelte'
@@ -278,7 +279,7 @@
   </div>{/if}
   <Auth {ready} {localStudent} back={()=>localStudent=false}/>
 {:else if playing && current}
-  <Work name={home.name} {now} quiz={{...current,...playing.snapshot,limit:current.limit,dueAt:current.dueAt}} attempt={playing} finish={(result)=>{
+  <Work name={home.name} pick={mascotFor(home)} {now} quiz={{...current,...playing.snapshot,limit:current.limit,dueAt:current.dueAt}} attempt={playing} finish={(result)=>{
     if(result)adopt(result)
     navigate('#/siswa/kuis',true)
     if(!result)void refresh()
