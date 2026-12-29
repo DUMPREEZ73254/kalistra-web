@@ -86,7 +86,7 @@ const app = new Elysia({serve:{maxRequestBodySize:32768}})
     set.status=500
     return {message:'Server belum dapat memproses permintaan.'}
   })
-  .get('/',()=>({message:'KALISTRA API berhasil dijalankan!',status:'success',version:'lms-5'}))
+  .get('/',()=>({message:'KALISTRA API berhasil dijalankan!',status:'success',version:'lms-6'}))
   .post('/api/lms/join',({request,body})=>join(request,body))
   .post('/api/lms/logout',async({request})=>{
     const key=request.headers.get('Authorization')||''

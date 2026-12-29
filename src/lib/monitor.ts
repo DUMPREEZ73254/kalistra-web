@@ -1,5 +1,5 @@
 import type { Directory } from './directory'
-import type { Summary, Student } from '../../backend/quiz'
+import { deadlineFor, type Summary, type Student } from '../../backend/quiz'
 import { studentState } from '../../backend/mail'
 export type Talk = (q:Summary,names:Student[],batch?:boolean)=>void
 
@@ -18,7 +18,7 @@ export function teacherAlerts(quizzes:Summary[],group:Directory){
   const incoming=activities.flatMap(({q,unread})=>unread.map(row=>({q,row})))
     .sort((a,b)=>b.row.lastReply!.at.localeCompare(a.row.lastReply!.at))
   const pending=activities.filter(a=>a.unanswered.length)
-    .sort((a,b)=>Number(b.q.status==='closed')-Number(a.q.status==='closed')||a.q.dueAt!.localeCompare(b.q.dueAt!))
+    .sort((a,b)=>Number(b.q.status==='closed')-Number(a.q.status==='closed')||deadlineFor(a.q)!.localeCompare(deadlineFor(b.q)!))
   return {incoming,pending,count:incoming.length+pending.length}
 }
 export function studentAlerts(quizzes:Summary[],name:Student){

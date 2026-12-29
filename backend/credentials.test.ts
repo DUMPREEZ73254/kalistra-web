@@ -68,10 +68,11 @@ test('siswa baru tidak punya tunggakan lama dan dapat ikut jika dibuka kembali',
   student.created_at=new Date(time+60000).toISOString()
   const who:Role={role:'student',name:student.id,joined:student.created_at}
   apply(q,teacher,{op:'close',id:q.id},time+30000)
-  expect(listed(q,who)).toBe(false)
+  expect(listed(q,who)).toBe(true)
+  expect(visible(q,who,time+65000).beforeJoin).toBe(true)
   expect(directory([student]).members(visible(q,teacher,time+65000))).toHaveLength(0)
   apply(q,teacher,{op:'open',id:q.id},time+90000)
   expect(listed(q,who)).toBe(true)
   expect(directory([student]).members(visible(q,teacher,time+90001))).toHaveLength(1)
-  expect(listed(q,{...who,joined:new Date(time+3600001).toISOString()})).toBe(false)
+  expect(visible(q,{...who,joined:new Date(time+3600001).toISOString()},time+3600002).beforeJoin).toBe(true)
 })

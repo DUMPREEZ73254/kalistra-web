@@ -14,19 +14,23 @@ export type Mark = {
   id: string; student: Student; number: number; started: string
   submitted: string | null; score: number | null; correct: number | null
   edition?: number; size?: number; answered?:number
+  late?: boolean; rawScore?: number
 }
 export type Attempt = Mark & { pairs: Pair[]; answers: Inputs; version: number; snapshot?: Settings }
 export type Quiz = Settings & Mail & {
   id: string; status: Status; created: string; attempts: Attempt[]
+  makeup?: { openedAt:string; until:string; stoppedAt?:string }
   closedAt?: string; edition?: number; correctedAt?: string; trashedAt?: string
 }
-export type Summary = Omit<Quiz, 'attempts'> & { attempts: Mark[]; expired?: boolean; manualClosed?:boolean }
+export type Summary = Omit<Quiz, 'attempts'> & { attempts: Mark[]; expired?: boolean; manualClosed?:boolean; makeupOpen?:boolean; beforeJoin?:boolean }
 export type Review = Mark & { title: string; rows: { a: number; b: number; answer: number; key: number }[] }
 export type Command =
   | MailCommand
   | { op: 'create'; settings: Settings; publish: boolean; requestId: string }
   | { op: 'edit'; id: string; settings: Settings; publish: boolean }
   | { op: 'revise'; id: string; settings: Settings; edition: number }
+  | { op: 'makeup'; id:string; previous:string; until:string; previousWindow?:string }
+  | { op: 'stopMakeup'; id:string; previousWindow:string }
   | { op: 'extend'; id: string; dueAt: string; previous: string }
   | { op: 'close' | 'open' | 'trash' | 'restore'; id: string }
   | { op: 'begin'; id: string; expected: number; edition?:number }
@@ -56,12 +60,28 @@ export function dueOf(q:Schedule){
   if(q.status==='draft')return undefined
   return new Date(fromWIB(dayWIB(Date.parse(q.created)),'23:59')).toISOString()
 }
+export const lateCap=80
+// The original deadline never moves when a teacher opens a makeup window.
+// Database state and student/teacher views use the same half-open time interval.
+export function makeupActive(q:Quiz|Summary,now:number){
+  const window=q.makeup
+  return !!window && q.status!=='draft' && !window.stoppedAt &&
+    now>=Date.parse(dueOf(q)!) && now>=Date.parse(window.openedAt) && now<Date.parse(window.until)
+}
+export const deadlineFor=(q:Summary)=>q.makeupOpen?q.makeup!.until:q.dueAt
 export function atTime(q:Summary,now=Date.now()):Summary{
   const dueAt=dueOf(q)
   const expired=q.status!=='draft' && !!dueAt && now>=Date.parse(dueAt)
   const manualClosed=q.manualClosed??(q.status==='closed')
-  const status:Status=q.status==='draft'?'draft':(expired||manualClosed?'closed':'active')
-  return {...q,dueAt,expired,manualClosed,status}
+  const makeupOpen=makeupActive(q,now)
+  const status:Status=q.status==='draft'?'draft':makeupOpen?'active':(expired||manualClosed?'closed':'active')
+  return {...q,dueAt,expired,manualClosed,makeupOpen,status}
+}
+// Only call this on an individual student's projection, never the whole class.
+export function canStart(q:Summary){
+  const sent=q.attempts.filter(a=>a.submitted)
+  return !q.beforeJoin && q.status==='active' && !sent.some(a=>a.late) &&
+    sent.length<(q.makeupOpen?1:q.limit)
 }
 function checkedDue(value:unknown,now:number,requireFuture=true){
   need(typeof value==='string' && Number.isFinite(Date.parse(value)) &&
@@ -141,20 +161,31 @@ export function newQuiz(cmd:Extract<Command,{op:'create'}>,who:Role,now=Date.now
 export function assigned(q:Quiz|Summary,id:string,joined?:string){
   if(!joined || q.status==='draft' || q.attempts.some(a=>a.student===id) || q.threads?.[id])return true
   const manual=q.status==='closed' && (!('manualClosed' in q) || q.manualClosed!==false)
-  const end=manual?q.closedAt??q.created:dueOf(q)
+  const end=q.makeup?(q.makeup.stoppedAt??q.makeup.until):manual?q.closedAt??q.created:dueOf(q)
   return !end || Date.parse(end)>Date.parse(joined)
 }
-export const listed=(q:Quiz,who:Role)=>who.role==='teacher'||(!q.trashedAt&&q.status!=='draft'&&assigned(q,who.name,who.joined))
+export const listed=(q:Quiz,who:Role)=>who.role==='teacher'||(!q.trashedAt&&q.status!=='draft')
 
 export function visible(q:Quiz,who:Role,now=Date.now()):Summary {
   need(listed(q,who),'Kuis tidak ditemukan.',404)
   const {attempts,threads,...info}=q
+  // Visibility of a class assignment is separate from participation. Older
+  // quizzes are listed read-only and cannot create reminders or missing grades.
+  if(who.role==='student'){
+    if(!assigned(q,who.name,who.joined)){
+      return atTime({...info,note:'',notice:undefined,beforeJoin:true,attempts:[]},now)
+    }
+    if(info.makeup && attempts.some(a=>a.student===who.name && a.submitted)){
+      delete info.makeup
+      if(info.notice?.kind==='makeup')delete info.notice
+    }
+  }
   // Never include the rest of the class in a student's response, including command results.
   const inbox=who.role==='teacher'?threads:threads?.[who.name]?{[who.name]:threads[who.name]}:undefined
   return atTime({...info,threads:inbox,attempts:attempts
     .filter(a=>who.role==='teacher'||a.student===who.name)
-    .map(({id,student,number,started,submitted,score,correct,edition,pairs,answers})=>
-      ({id,student,number,started,submitted,score,correct,edition:edition??1,size:pairs.length,
+    .map(({id,student,number,started,submitted,score,correct,late,rawScore,edition,pairs,answers})=>
+      ({id,student,number,started,submitted,score,correct,late,rawScore,edition:edition??1,size:pairs.length,
         answered:answers.filter(n=>n!==null).length}))},now)
 }
 export function review(q:Quiz,who:Role,id:string):Review {
@@ -209,7 +240,7 @@ function mail(q:Quiz,who:Role,cmd:MailCommand,now:number){
     return
   }
   if(cmd.op==='contact' && cmd.purpose!=='direct'){
-    const open=q.status==='active'&&Date.parse(dueOf(q)!)>now
+    const open=makeupActive(q,now)||(q.status==='active'&&Date.parse(dueOf(q)!)>now)
     need(open===(cmd.purpose==='remind'),'Status kuis berubah. Periksa kembali sebelum mengirim.',409)
     need(!q.attempts.some(a=>a.submitted&&targets.includes(a.student)),
       'Ada siswa yang sudah mengumpulkan. Perbarui daftar sebelum mengirim.',409)
@@ -245,12 +276,30 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
   }
   if (who.role==='teacher'){
     switch(cmd.op){
+      case 'makeup': {
+        const due=dueOf(q)
+        need(q.status!=='draft' && due && now>=Date.parse(due),'Susulan baru bisa dibuka setelah tenggat kuis.',409)
+        need(cmd.previous===due && cmd.previousWindow===q.makeup?.openedAt,'Jadwal berubah. Perbarui daftar kuis.',409)
+        const until=checkedDue(cmd.until,now)
+        const openedAt=new Date(now).toISOString()
+        q.makeup={openedAt,until}
+        q.notice={kind:'makeup',at:openedAt}
+        break
+      }
+      case 'stopMakeup': {
+        need(q.makeup && makeupActive(q,now) && q.makeup.openedAt===cmd.previousWindow,
+          'Jadwal susulan sudah berubah. Perbarui daftar kuis.',409)
+        q.makeup.stoppedAt=new Date(now).toISOString()
+        break
+      }
       case 'extend': {
+        need(!makeupActive(q,now),'Tutup susulan sebelum mengubah tenggat kuis.',409)
         const before=dueOf(q)
         need(before&&before===cmd.previous&&q.status!=='draft','Tenggat berubah. Muat ulang daftar kuis.',409)
         const next=checkedDue(cmd.dueAt,now)
         need(Date.parse(next)>Date.parse(before),'Pilih waktu setelah tenggat sebelumnya.')
         q.dueAt=next
+        delete q.makeup
         q.status='active'
         delete q.closedAt
         q.notice={kind:'reopened',at:new Date(now).toISOString()}
@@ -269,6 +318,7 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
         const revised=validate(cmd.settings)
         const previous=dueOf(q)
         const due=cmd.settings.dueAt??previous
+        need(due===previous || !makeupActive(q,now),'Tutup susulan sebelum mengubah tenggat kuis.',409)
         revised.dueAt=checkedDue(due,now,due!==previous)
         need(q.attempts.every(a=>a.number<=revised.limit),
           'Percobaan kedua sudah dimulai. Pertahankan dua kesempatan.',409)
@@ -278,6 +328,7 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
           a.snapshot??=original
           a.edition??=q.edition??1
         }
+        if(due!==previous)delete q.makeup
         Object.assign(q,revised)
         q.edition=cmd.edition+1
         q.correctedAt=new Date(now).toISOString()
@@ -310,9 +361,17 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
     return {quiz:visible(q,who,now)}
   }
   need(cmd.op==='begin'||cmd.op==='save'||cmd.op==='submit','Akses khusus guru.',403)
-  need(q.status==='active','Kuis sudah ditutup atau belum diterbitkan.',409)
-  guardDeadline(q,now)
   const mine=q.attempts.filter(a=>a.student===who.name)
+  // A duplicate delivery is harmless, including at the closing boundary.
+  if(cmd.op==='submit' && mine.some(a=>a.id===cmd.attempt && a.submitted))return {quiz:visible(q,who,now)}
+  const late=makeupActive(q,now)
+  if(late){
+    need(!mine.some(a=>a.submitted),'Susulan hanya untuk siswa yang belum mengumpulkan.',409)
+  }else{
+    need(q.status==='active','Kuis sudah ditutup atau belum diterbitkan.',409)
+    guardDeadline(q,now)
+  }
+  need(!mine.some(a=>a.late),'Jawaban susulan sudah dikumpulkan.',409)
   const active=mine.find(a=>!a.submitted)
   if(cmd.op==='begin'){
     if(active) return {quiz:visible(q,who,now),attempt:active}
@@ -329,7 +388,6 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
   }
   const a=mine.find(a=>a.id===cmd.attempt)
   need(a,'Pengerjaan tidak ditemukan.',404)
-  if(a.submitted && cmd.op==='submit')return {quiz:visible(q,who,now)}
   need(!a.submitted && a.version===cmd.version,'Jawaban berubah di perangkat lain. Buka kembali kuis.',409)
   need(Array.isArray(cmd.answers) && cmd.answers.length===a.pairs.length && cmd.answers.every(x=>
     (x===null && cmd.op==='save') || (typeof x==='number' && Number.isInteger(x) && x>=0 && x<=999)),
@@ -338,7 +396,9 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
   a.version++
   if(cmd.op==='submit'){
     a.correct=a.pairs.filter(([x,y],i)=>a.answers[i]===x*y).length
-    a.score=Math.round(a.correct*100/a.pairs.length)
+    a.rawScore=Math.round(a.correct*100/a.pairs.length)
+    a.late=late
+    a.score=late?Math.min(a.rawScore,lateCap):a.rawScore
     a.submitted=new Date(now).toISOString()
     return {quiz:visible(q,who,now)}
   }

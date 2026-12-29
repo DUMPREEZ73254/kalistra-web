@@ -18,8 +18,8 @@ Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di B
 
 [Kelas demo siswa](https://kalistra-web.onrender.com/?demo=siswa) langsung menampilkan pilihan nama. Gunakan profil browser yang sama dengan demo guru supaya daftar kuis dan nilai tersedia. Untuk kelas online, buka [login siswa](https://kalistra-web.onrender.com/?siswa=1) lalu gunakan kartu dari guru. Siswa tidak perlu email atau kode kelas.
 
-- **Beranda** menampilkan kuis yang masih bisa dikerjakan, tenggat terdekat, ringkasan profil dan stiker. Ketuk maskot untuk mendapat semangat.
-- **Kuis Saya** menampilkan semua kuis yang diterbitkan. Saringan memisahkan kuis yang bisa dikerjakan, sudah dikirim atau ditutup. Satu kuis dapat memenuhi beberapa kategori jika masih ada kesempatan.
+- **Beranda** menampilkan semua kuis yang dibagikan, ringkasan profil dan stiker. Tugas yang masih perlu dikirim diurutkan mulai dari tenggat terdekat. Ketuk maskot untuk mendapat semangat.
+- **Kuis Saya** mengelompokkan tugas menurut tenggat WIB (**Hari ini** dan **Mendatang**), status pengumpulan dan kesempatan **Susulan**. **Terlewat** hanya berisi kuis siswa yang sudah ditutup tanpa pengumpulan. Kuis yang berakhir sebelum siswa bergabung berlabel **Arsip** dan muncul di **Semua** serta **Ditutup**.
 - **Nilai Saya** menampilkan nilai tiap percobaan, jumlah benar, rata-rata dan nilai terbaik. Hasil hanya mencakup kuis siswa tersebut.
 - **Profilku** menyediakan lima karakter. Pilihan ini disimpan di browser per identitas dan mode. Stiker dihitung dari hasil yang sudah dikirim.
 
@@ -38,7 +38,14 @@ Waktu kelas memakai WIB (UTC+7). Tenggat disimpan sebagai waktu UTC pada data ku
 
 Kuis yang diterbitkan sebelum ada kolom tenggat berakhir pukul 23.59 WIB pada tanggal pembuatannya. Tanggal pembuatan dan tenggat ditampilkan terpisah. Status dihitung dari jam server saat membaca kuis dan memproses tindakan siswa. Tidak perlu tugas terjadwal atau perubahan struktur tabel. Demo lokal menggunakan jam perangkat.
 
-Saat mencapai tenggat, siswa tidak bisa memulai, melanjutkan, menyimpan, mengulang atau mengirim jawaban. Jawaban yang belum dikumpulkan tidak otomatis dinilai. Guru bisa menggunakan **Perpanjang waktu** untuk mengaktifkan kembali kuis tanpa menghapus progres atau mengatur ulang kesempatan. **Tutup lebih awal** masih tersedia. Kuis yang ditutup manual harus dibuka kembali secara eksplisit.
+Saat tenggat tercapai, server mengunci pengerjaan. Jawaban yang belum dikirim tersimpan tanpa diberi nilai otomatis. **Perpanjang waktu** menggeser tenggat biasa untuk seluruh kelas dan mempertahankan progres serta jumlah kesempatan. Guru juga bisa menutup kuis lebih awal.
+
+### Kesempatan susulan
+
+1. Setelah tenggat asli berlalu, buka **Kuis Saya → Ditutup → Buka susulan**. Pilih tanggal dan jam akhir dalam WIB, lalu tekan **Konfirmasi susulan**. Tidak ada susulan otomatis.
+2. Siswa yang belum pernah mengumpulkan, termasuk siswa yang baru bergabung, dapat memulai atau melanjutkan kuis dan mengirim satu kali. Mereka mendapat pemberitahuan melalui lonceng. Siswa yang sudah mengirim tetap memiliki hasil sebelumnya.
+3. Guru bisa memilih **Atur susulan** atau **Tutup susulan**. Server menutup susulan saat batas waktunya tercapai. Tenggat asli tetap tercatat.
+4. **Hasil Kuis** dan file CSV mencatat waktu pengumpulan sebagai **Tepat waktu** atau **Terlambat**, beserta nilai asli dan nilai akhir. Ringkasan kelas hanya menghitung peserta aktif.
 
 ## Dashboard dan perubahan kuis
 
@@ -53,7 +60,7 @@ Saat mencapai tenggat, siswa tidak bisa memulai, melanjutkan, menyimpan, mengula
 
 - Satu paket berisi sepuluh faktor dari 1 sampai 10. Faktor kanan menentukan paket. Tidak ada soal dengan urutan angka yang sama persis dalam satu percobaan. Urutan terbalik dihitung sebagai dua bentuk soal berbeda, misalnya 2 × 5 dan 5 × 2. Generator menghindari bentuk terbalik jika ada pilihan lain.
 - Minimal 10 soal. Maksimal 10 untuk satu paket, 20 untuk dua, dan 25 untuk tiga paket atau lebih. Terdapat 1.023 kombinasi paket, termasuk 968 yang mendukung 25 soal. Semua paket terpilih mendapat bagian merata. Sisa dibagi satu per satu mulai dari nomor paket terkecil. Contohnya 25 soal dengan ×1, ×5 dan ×10 mendapat 9, 8 dan 8.
-- Setiap percobaan baru diacak. Melanjutkan percobaan yang belum terkumpul mempertahankan soal yang sama. Nilai adalah persentase benar dibulatkan ke bilangan bulat terdekat. Rata-rata kelas memakai nilai terbaik siswa yang sudah mengumpulkan.
+- Setiap percobaan baru diacak. Melanjutkan percobaan yang belum terkumpul mempertahankan soal yang sama. Nilai adalah persentase benar dibulatkan ke bilangan bulat terdekat. Rata-rata kelas memakai nilai terbaik siswa yang sudah mengumpulkan. Pengumpulan tepat waktu bernilai maksimal 100. Untuk susulan, server membatasi nilai akhir dengan `Math.min(nilaiAsli, 80)`. Nilai asli 100 menjadi 80 dan nilai 70 tetap 70.
 - Kemudahan paket merupakan aturan prototipe yang bisa dievaluasi bersama guru. Mudah meliputi ×1, ×2, ×5 dan ×10. Sedang meliputi ×3, ×4 dan ×6. Sulit meliputi ×7, ×8 dan ×9. Tanpa soal sulit, label sedang dipakai saat jumlah soal sedang lebih besar daripada mudah. Jika ada soal sulit, label sedang berlaku saat setidaknya separuh soal mudah. Selain itu labelnya sulit.
 
 ## Batas prototipe
@@ -65,7 +72,7 @@ Guru masuk lewat Supabase Auth. Server memeriksa identitas dan kepemilikan kelas
 - **Reset sandi** membuat sandi baru dan mengganti kunci sesi. Sandi dan sesi lama langsung ditolak pada permintaan berikutnya. Sandi yang ditampilkan sekali berlaku sampai direset. Sandi disimpan sebagai hash Argon2id. Jaga kerahasiaan cetakan dan salinan clipboard.
 - **Hapus akun** menonaktifkan akses, membuang hash sandi dan kunci sesi, serta membebaskan nomor absen. Identitas lama tetap di basis data untuk riwayat. Hasil Kuis memuat arsip nilai dan percakapan. Akun baru tidak mewarisi riwayat akun lama.
 - **Masuk siswa** memeriksa sandi di server lalu membuat JWT selama 12 jam di tab tersebut. Server memeriksa hash token yang masih aktif dan tanda tangan JWT. Keluar mencabut sesi itu di server saat terhubung. Pembatas percobaan masuk berlaku per proses API. Untuk banyak instans, gunakan pembatas bersama.
-- Siswa baru menerima kuis yang masih terbuka. Kuis yang sudah ditutup sebelum ia bergabung tidak dihitung sebagai tunggakan. Jika kuis dibuka lagi, siswa aktif bisa mengerjakannya.
+- Siswa baru dapat melihat arsip kuis yang berakhir sebelum mereka bergabung. Kuis tersebut tidak dihitung sebagai tunggakan. Jika guru membuka susulan, siswa baru yang belum mengirim juga mendapat kesempatan.
 
 API online membuat soal saat siswa memulai, menghitung nilai, dan membuka rincian hanya kepada guru pemilik kelas setelah percobaan dikumpulkan. Perubahan memakai pemeriksaan revisi untuk mencegah penulisan bersamaan menimpa hasil. Kuis baru tidak bergantung pada tabel questions. Tabel lama tetap tersimpan. Endpoint Bank Soal lama sudah dihentikan.
 

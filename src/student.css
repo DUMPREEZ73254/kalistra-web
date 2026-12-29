@@ -284,3 +284,22 @@
 @media(prefers-reduced-motion:reduce){
   .kid *,.kid-work *{animation:none!important;transition:none!important}
 }
+
+/* The right-hand label always describes this student's deadline in WIB. */
+.date-badge,.missed-link{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:7px 12px;font-weight:850;font-size:13px;background:#eeeff6;color:#575d7b}
+.date-badge.today{color:#885200;background:#fff1c5}
+.date-badge.future{color:#175d99;background:#e3f2ff}
+.date-badge.overdue,.missed-link{color:#aa392e;background:#ffebe5}
+.missed-link{margin:0 0 15px}
+.missed-link:hover{text-decoration:underline}
+.lesson.makeup{border-color:#e9ca86}
+.lesson .makeup-tag,.lesson .makeup-note{color:#82500d;background:#fff2d8}
+.lesson .makeup-note{padding:7px 10px;font-weight:800;border-radius:10px;width:fit-content}
+.lesson .archive-note{color:#525a79}
+.lesson-action small{text-align:center}
+@media(max-width:540px){
+  .kid-tabs button{white-space:normal}
+  .date-badge{font-size:12px;padding:6px 9px}
+  .lesson-copy .lesson-due{align-items:flex-start}
+  .lesson-action small{text-align:left}
+}

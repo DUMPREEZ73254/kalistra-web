@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte'
   import { AlarmClock, ArrowLeft, ArrowRight, Check, Delete, Send, CircleCheck, CloudCheck } from 'lucide'
-  import { type Attempt, type Result, type Summary, type Inputs, type Mark, best } from '../../backend/quiz'
+  import { type Attempt, type Result, type Summary, type Inputs, type Mark, best, deadlineFor, lateCap } from '../../backend/quiz'
   import { command, readable, remaining, dueText, clock } from './api'
   import Icon from './Icon.svelte'
   import Brand from './Brand.svelte'
@@ -9,8 +9,9 @@
   export let quiz:Summary
   export let attempt:Attempt
   export let now:number
-  $: locked=quiz.status!=='active'||(quiz.dueAt!==undefined&&now>=Date.parse(quiz.dueAt))
-  function stopped(){return locked||!!quiz.dueAt&&clock()>=Date.parse(quiz.dueAt)}
+  $: until=deadlineFor(quiz)
+  $: locked=quiz.status!=='active'||(until!==undefined&&now>=Date.parse(until))
+  function stopped(){return locked||!!until&&clock()>=Date.parse(until)}
   export let finish:(result?:Result)=>void
 
   const key='kalistra:work:'+attempt.id
@@ -92,20 +93,21 @@
   }
 </script>
 <div class="work-area kid-work">
-  <header class="topbar"><Brand/><span class="class-pill"><span class="work-name">{name}</span> · Ke-{attempt.number} dari {quiz.limit}</span></header>
+  <header class="topbar"><Brand/><span class="class-pill"><span class="work-name">{name}</span> · {quiz.makeupOpen?'Susulan':'Ke-'+attempt.number+' dari '+quiz.limit}</span></header>
   {#if outcome && mark}
     <section class="panel finish">
       <Icon icon={CircleCheck} size={44}/><h1>Kuis terkumpul!</h1><p>{quiz.title}</p>
       <div class="score">{mark.score}</div>
       <h2>{mark.correct} dari {quiz.size} jawaban benar</h2>
-      <p>Nilai terbaikmu {best(outcome.quiz.attempts)}.{outcome.quiz.status==='closed'||locked?' Kuis sudah ditutup.':attempt.number<outcome.quiz.limit?' Kamu masih bisa mencoba sekali lagi.':' Semua kesempatan sudah digunakan.'}</p>
+      {#if mark.late}<p><b>Terlambat</b> · Nilai asli {mark.rawScore}. Nilai susulan paling tinggi {lateCap}.</p>{/if}
+      <p>Nilai terbaikmu {best(outcome.quiz.attempts)}.{mark.late?' Susulan sudah selesai.':outcome.quiz.status==='closed'||locked?' Kuis sudah ditutup.':attempt.number<outcome.quiz.limit?' Kamu masih bisa mencoba sekali lagi.':' Semua kesempatan sudah digunakan.'}</p>
       <button class="btn primary" on:click={()=>finish(outcome)}>Kembali ke kuis <Icon icon={ArrowRight} size={17}/></button>
     </section>
   {:else if locked}
     <section class="panel finish" role="status">
       <Icon icon={AlarmClock} size={46}/>
-      <h1>{quiz.expired?'Waktu kuis sudah habis':'Kuis sudah ditutup'}</h1>
-      <p>{quiz.title} · {dueText(quiz.dueAt)}</p>
+      <h1>{quiz.makeup?'Waktu susulan sudah habis':quiz.expired?'Waktu kuis sudah habis':'Kuis sudah ditutup'}</h1>
+      <p>{quiz.title} · {dueText(quiz.makeup?.stoppedAt??quiz.makeup?.until??quiz.closedAt??quiz.dueAt)}</p>
       <p>{pending?'Sebentar, kami sedang memeriksa kirimanmu.':'Percobaan ini belum dikumpulkan. Kalau gurumu membuka kuis lagi, kamu bisa melanjutkan dari jawaban yang sudah tersimpan.'}</p>
       <button class="btn primary" disabled={pending} on:click={()=>finish()}>Kembali ke kuis</button>
     </section>
@@ -115,12 +117,13 @@
         <button class="text-btn" disabled={pending} on:click={leave}><Icon icon={ArrowLeft} size={16}/> Simpan & keluar</button>
         <small class="rowcenter"><Icon icon={CloudCheck} size={16}/>{error?'Periksa koneksi':saving||dirty?'Menyimpan…':'Tersimpan'}</small>
       </div>
-      {#if quiz.dueAt}
-        <div class="work-deadline" class:urgent={Date.parse(quiz.dueAt)-now<=300000}>
-          <span><Icon icon={AlarmClock} size={17}/>Kirim sebelum {dueText(quiz.dueAt)}</span>
-          <b>Sisa {remaining(quiz.dueAt,now)}</b>
+      {#if until}
+        <div class="work-deadline" class:urgent={Date.parse(until)-now<=300000}>
+          <span><Icon icon={AlarmClock} size={17}/>{quiz.makeupOpen?'Susulan sampai':'Kirim sebelum'} {dueText(until)}</span>
+          <b>Sisa {remaining(until,now)}</b>
         </div>
       {/if}
+      {#if quiz.makeupOpen}<p class="late-note">Kuis susulan · Kamu bisa mengirim satu kali. Nilai maksimal {lateCap}.</p>{/if}
       <div class="page-title"><h1>{quiz.title}</h1><span>{answered}/{quiz.size} dijawab</span></div>
       <progress max={quiz.size} value={answered}></progress>
       {#if error}
@@ -175,5 +178,6 @@
 </div>
 
 <style>
+  .late-note{background:#fff1c7;color:#80500c;font-weight:750;padding:10px 15px;border-radius:12px;margin-top:10px}
   .work-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:clamp(50px,20vw,260px)}
 </style>

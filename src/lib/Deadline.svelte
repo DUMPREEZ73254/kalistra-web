@@ -4,6 +4,7 @@
   import { clock } from './api'
   import Icon from './Icon.svelte'
   export let value:string
+  export let makeup=false
   export let now=clock()
   let day=dayWIB(Date.parse(value)), time=minuteWIB(Date.parse(value))
   $: stamp=fromWIB(day,time)
@@ -15,7 +16,7 @@
 </script>
 
 <fieldset class="deadline-field">
-  <legend><span><Icon icon={CalendarClock} size={17}/> Tenggat kuis <small>WIB</small></span></legend>
+  <legend><span><Icon icon={CalendarClock} size={17}/> {makeup?'Batas pengumpulan susulan':'Tenggat kuis'} <small>WIB</small></span></legend>
   <div class="due-inputs">
     <label>Tanggal tutup<input type="date" bind:value={day} min={dayWIB(now)} required/></label>
     <label>Jam tutup<input type="time" bind:value={time} required/></label>
@@ -26,8 +27,8 @@
     <button type="button" on:click={()=>preset(7)}>7 hari lagi</button>
   </div>
   {#if !value}<small class="warn">Lengkapi tanggal dan jam tutup.</small>
-  {:else if stamp<=now}<small class="warn">Tenggat sudah lewat. Pilih waktu baru untuk mengaktifkan kuis.</small>
-  {:else}<small>Kuis otomatis ditutup pada waktu ini. Jawaban harus dikirim sebelum tenggat.</small>{/if}
+  {:else if stamp<=now}<small class="warn">Pilih waktu yang belum lewat.</small>
+  {:else}<small>{makeup?'Susulan ditutup otomatis pada waktu ini. Tenggat awal tetap tercatat.':'Kuis otomatis ditutup pada waktu ini. Jawaban harus dikirim sebelum tenggat.'}</small>{/if}
 </fieldset>
 
 <style>

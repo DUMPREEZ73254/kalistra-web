@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { Trash2, Undo2, Plus, Copy, CalendarClock, Pencil, Layers, ChartColumn, Pause, Send, Play, Inbox } from 'lucide'
-  import { composition, defaultDue, type Command, type Summary } from '../../backend/quiz'
+  import { composition, defaultDue, lateCap, type Command, type Summary } from '../../backend/quiz'
   import Deadline from './Deadline.svelte'
   import { dateText,dueText,statusText } from './api'
   import { filters, listPath, monitorPath, type Filter } from './navigation'
@@ -11,7 +11,20 @@
   export let group:Directory
   export let quizzes:Summary[]
   export let now:number
-  let extending='',dueAt=''
+  let extending='',dueAt='',makeupId='',until=''
+  let openedFor:string|undefined, previous=''
+  function schedule(q:Summary){
+    resetActions()
+    makeupId=q.id
+    previous=q.dueAt!
+    openedFor=q.makeup?.openedAt
+    until=q.makeupOpen?q.makeup!.until:defaultDue(now)
+  }
+  function resetActions(){extending='';closing='';makeupId=''}
+  async function setMakeup(){
+    await send({op:'makeup',id:makeupId,previous,previousWindow:openedFor,until})
+    makeupId=''
+  }
   export let busy:boolean
   export let send:(cmd:Command)=>Promise<void>
   export let results:(id:string)=>void
@@ -29,7 +42,7 @@
 <div class="page-title">
   <div>
     <h1>Kuis Saya</h1>
-    <p>Kuis ditutup otomatis sesuai tenggat. Kamu bisa menutupnya lebih awal.</p>
+    <p>Setelah tenggat, buka susulan untuk siswa yang belum mengumpulkan.</p>
   </div>
   <button class="btn primary" on:click={()=>builder()}><Icon icon={Plus} size={18}/> Buat kuis</button>
 </div>
@@ -67,22 +80,35 @@
   {@const pupils=group.members(q)}
   {@const marks=q.attempts.filter(a=>a.submitted && pupils.includes(a.student))}
   {@const count=new Set(marks.map(a=>a.student)).size}
+  {@const eligible=group.ids.length-count}
+  {@const excluded=group.ids.length-pupils.length}
   {@const staleDraft=q.status==='draft'&&(!q.dueAt||Date.parse(q.dueAt)<=now)}
   <article class="panel segment quiz-item" class:highlight={q.id===highlight}>
     <div class="item-head">
       <div class="book"><Icon icon={Layers} size={24}/></div>
-      <div class="grow"><div class="tags"><span class={'tag '+(q.trashedAt?'closed':q.status)}>{q.trashedAt?'Sampah':statusText[q.status]}</span><span class={'tag '+level}>{level}</span>{#if q.correctedAt}<span class="tag neutral">Versi {q.edition}</span>{/if}</div>
+      <div class="grow"><div class="tags"><span class={'tag '+(q.trashedAt?'closed':q.status)}>{q.trashedAt?'Sampah':q.makeupOpen?'Susulan':statusText[q.status]}</span><span class={'tag '+level}>{level}</span>{#if q.correctedAt}<span class="tag neutral">Versi {q.edition}</span>{/if}</div>
         <h2>{q.title}</h2>
         <div class="meta">{q.size} soal <span>·</span> {q.limit}× kesempatan <span>·</span> Dibuat {dateText(q.created)}</div>
         <div class="deadline-line" class:elapsed={q.expired||staleDraft}>
-          <Icon icon={CalendarClock} size={16}/>{q.expired?'Tenggat berakhir':staleDraft?'Perbarui tenggat':'Tenggat'} · {dueText(q.dueAt)}
+          <Icon icon={CalendarClock} size={16}/>{q.makeup?'Tenggat awal':q.expired?'Tenggat berakhir':staleDraft?'Perbarui tenggat':'Tenggat'} · {dueText(q.dueAt)}
         </div>
+        {#if q.makeup}
+          <div class="deadline-line" class:elapsed={!q.makeupOpen}>
+            <Icon icon={CalendarClock} size={16}/>{q.makeupOpen?'Susulan sampai':'Susulan berakhir'} · {dueText(q.makeup.stoppedAt??q.makeup.until)}
+          </div>
+        {/if}
       </div>
       {#if q.status!=='draft'}
-        <div class="right"><strong>{count}/{pupils.length}</strong><small>Sudah kirim</small></div>
+        <div class="right">
+          {#if pupils.length}<strong>{count}/{pupils.length}</strong><small>Sudah kirim</small>
+          {:else}<small>Belum ada peserta</small>{/if}
+        </div>
       {/if}
     </div>
     <div class="qty">{#each q.packs as pack}<span>×{pack}</span>{/each}</div>
+    {#if excluded && q.status!=='draft' && !q.trashedAt}
+      <p class="enrolled">{excluded} siswa bergabung setelah kuis ditutup. Mereka bisa melihat kuis ini tanpa mendapat tunggakan.</p>
+    {/if}
     {#if q.note}<p class="note">{q.note}</p>{/if}
     {#if q.trashedAt}
       <div class="action-row">
@@ -99,20 +125,36 @@
           <a class="btn secondary" href={monitorPath(q.id)}><Icon icon={ListChecks} size={17}/> Monitoring</a>
           <button class="btn secondary" disabled={busy} on:click={()=>builder(q)}><Icon icon={Pencil} size={16}/> Ralat kuis</button>
           <button class="btn secondary" disabled={busy} on:click={()=>builder(q,true)}><Icon icon={Copy} size={16}/> Duplikat</button>
-          {#if q.status==='active'}
-            <button class="btn secondary" disabled={busy} on:click={()=>closing=q.id}><Icon icon={Pause} size={15}/> Tutup lebih awal</button>
+          {#if q.makeupOpen}
+            <button class="btn secondary" disabled={busy} on:click={()=>schedule(q)}><Icon icon={CalendarClock} size={16}/> Atur susulan</button>
+            <button class="btn secondary" disabled={busy} on:click={()=>{resetActions();closing=q.id}}><Icon icon={Pause} size={15}/> Tutup susulan</button>
+          {:else if q.status==='active'}
+            <button class="btn secondary" disabled={busy} on:click={()=>{resetActions();closing=q.id}}><Icon icon={Pause} size={15}/> Tutup lebih awal</button>
           {:else if q.expired}
-            <button class="btn secondary" disabled={busy} on:click={()=>{extending=q.id;dueAt=defaultDue(now)}}><Icon icon={CalendarClock} size={16}/> Perpanjang waktu</button>
+            <button class="btn secondary open-makeup" disabled={busy} on:click={()=>schedule(q)}><Icon icon={CalendarClock} size={16}/> Buka susulan</button>
+            <button class="btn secondary" disabled={busy} on:click={()=>{resetActions();extending=q.id;dueAt=defaultDue(now)}}><Icon icon={CalendarClock} size={16}/> Perpanjang waktu</button>
           {:else}
             <button class="btn secondary" disabled={busy} on:click={()=>send({op:'open',id:q.id})}><Icon icon={Play} size={15}/> Buka kembali</button>
           {/if}
         {/if}
         <button class="btn secondary trash-btn" disabled={busy} on:click={async()=>{deleting=q;await tick();dialog.showModal()}}><Icon icon={Trash2} size={16}/> Hapus</button>
       </div>
-      {#if extending===q.id && q.expired}
+      {#if makeupId===q.id && q.expired}
+        <div class="extend-box makeup" role="group" aria-label="Jadwal susulan">
+          <h3>Susulan · {q.title}</h3>
+          <p>Hanya siswa yang belum mengumpulkan bisa mengirim satu kali, termasuk siswa baru. Nilai maksimal <b>{lateCap}</b>. Nilai 70 tetap 70.</p>
+          <p>{eligible?eligible+' siswa saat ini bisa mengikuti susulan.':'Saat ini tidak ada siswa yang perlu susulan.'}</p>
+          <Deadline bind:value={until} {now} makeup/>
+          <div class="action-row">
+            <button class="btn secondary" disabled={busy} on:click={resetActions}>Batal</button>
+            <button class="btn primary" disabled={busy||!until||Date.parse(until)<=now||!!(q.makeupOpen&&until===q.makeup?.until)} on:click={setMakeup}>{q.makeupOpen?'Simpan jadwal':'Konfirmasi susulan'}</button>
+          </div>
+        </div>
+      {/if}
+      {#if extending===q.id && q.expired && !q.makeupOpen}
         <div class="extend-box">
           <Deadline bind:value={dueAt} {now}/>
-          <p>Jika diperpanjang, kuis langsung aktif lagi. Jumlah kesempatan dan jawaban yang tersimpan tetap sama.</p>
+          <p>Perpanjangan menggeser tenggat untuk seluruh kelas. Nilai maksimal tetap 100 untuk pengumpulan biasa. Pilih Buka susulan untuk membatasi nilai siswa yang terlambat.</p>
           <div class="action-row">
             <button class="btn secondary" on:click={()=>extending=''}>Batal</button>
             <button class="btn primary" disabled={busy||!dueAt||Date.parse(dueAt)<=now} on:click={()=>send({op:'extend',id:q.id,previous:q.dueAt!,dueAt})}>Perpanjang dan aktifkan</button>
@@ -120,11 +162,19 @@
         </div>
       {/if}
       {#if closing===q.id && q.status==='active'}
-        <div class="confirm"><p>Siswa yang sedang mengerjakan baru bisa melanjutkan setelah kuis dibuka kembali. Tutup sekarang?</p>
+        <div class="confirm"><p>{q.makeupOpen?'Tutup susulan sekarang? Jawaban yang belum dikirim tidak akan dinilai.':'Siswa yang sedang mengerjakan baru bisa melanjutkan setelah kuis dibuka kembali. Tutup sekarang?'}</p>
           <button class="btn secondary" on:click={()=>closing=''}>Batal</button>
-          <button class="btn primary" disabled={busy} on:click={()=>{closing='';void send({op:'close',id:q.id})}}>Ya, tutup</button>
+          <button class="btn primary" disabled={busy} on:click={()=>{closing='';void send(q.makeupOpen?{op:'stopMakeup',id:q.id,previousWindow:q.makeup!.openedAt}:{op:'close',id:q.id})}}>Ya, tutup</button>
         </div>
       {/if}
     {/if}
   </article>
 {/each}
+
+<style>
+  .open-makeup{background:#f1eeff;color:#5134bb;border-color:#d6cef8}
+  .quiz-item .enrolled{font-size:13px;margin:12px 0 0}
+  .extend-box.makeup{padding-top:18px}
+  .makeup h3{margin:0 0 8px}
+  .makeup p{color:#4f5572;line-height:1.5}
+</style>

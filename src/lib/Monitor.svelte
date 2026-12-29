@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ArrowRight, BellRing, BookOpen, CheckCheck, CircleCheck, Clock3, Hourglass, Inbox, MessageCircle, MessagesSquare, Send } from 'lucide'
-  import { type Summary } from '../../backend/quiz'
+  import { lateCap, type Summary } from '../../backend/quiz'
   import { monitorPath, resultsPath } from './navigation'
   import { dueText, statusText } from './api'
   import { classActivity, shortTime, statusLabel, type Talk } from './monitor'
@@ -23,6 +23,7 @@
   $: rows=item?.rows??[]
   $: missing=item?.missing??[]
   $: q=item?.q
+  $: excluded=q?group.ids.filter(id=>!rows.some(r=>r.name===id)):[]
   $: closed=q?.status==='closed'
   $: counts=[
     {id:'all',icon:BookOpen,text:'Semua siswa',n:rows.length},
@@ -48,14 +49,19 @@
   <section class="panel monitor-top">
     <div class="field-line">
       <label for="monitor-quiz">Pilih kuis</label>
-      <span class={'tag '+q.status}>{statusText[q.status]}</span>
+      <span class={'tag '+q.status}>{q.makeupOpen?'Susulan':statusText[q.status]}</span>
     </div>
     <select id="monitor-quiz" disabled={busy} value={q.id} on:change={e=>location.hash=monitorPath(e.currentTarget.value)}>
       {#each options as option}
-        <option value={option.q.id}>{option.q.title} · {statusText[option.q.status]} · {!option.rows.length?'Tanpa peserta':option.missing.length?option.missing.length+' belum mengumpulkan':'Semua terkumpul'}{option.unread.length?' · Pesan baru':''}</option>
+        <option value={option.q.id}>{option.q.title} · {option.q.makeupOpen?'Susulan':statusText[option.q.status]} · {!option.rows.length?'Tanpa peserta':option.missing.length?option.missing.length+' belum mengumpulkan':'Semua terkumpul'}{option.unread.length?' · Pesan baru':''}</option>
       {/each}
     </select>
     <p class="monitor-time"><Icon icon={Clock3} size={15}/>{q.expired?'Tenggat berakhir':'Tenggat'} · {dueText(q.dueAt)}</p>
+    {#if q.makeupOpen}<p class="monitor-time"><Icon icon={Clock3} size={15}/>Susulan sampai {dueText(q.makeup?.until)} · Nilai maksimal {lateCap}</p>{/if}
+    {#if excluded.length}
+      <p class="hint"><b>Bergabung setelah kuis ditutup</b> · {excluded.map(group.label).join(', ')}. Kuis ini tidak dihitung sebagai tunggakan mereka.</p>
+      {#if q.expired}<a class="text-btn" href="#/kuis/closed">Buka Kuis Saya untuk mengatur susulan <Icon icon={ArrowRight} size={15}/></a>{/if}
+    {/if}
     <div class="watch-counts" role="group" aria-label="Saring berdasarkan progres">
       {#each counts as c}
         <button class={'watch-filter watch-'+c.id} aria-pressed={filter===c.id} on:click={()=>filter=c.id}>
@@ -94,7 +100,7 @@
             {:else}<small>Belum ada percobaan</small>{/if}
           </div>
         </div>
-        <span class={'watch-state watch-'+row.status}><i></i>{statusLabel(q,row.status)}</span>
+        <span class={'watch-state watch-'+row.status}><i></i> {row.sent.some(m=>m.late)?'Terlambat':closed&&row.status!=='done'?'Terlewat':q.makeupOpen&&row.status!=='done'?'Bisa ikut susulan':statusLabel(q,row.status)}</span>
         <div class="last-contact">
           {#if row.last}
             {#if row.last.from==='student'}
@@ -115,7 +121,7 @@
         </button>
       </div>
     {:else}
-      <div class="monitor-empty"><p>Belum ada siswa di kategori ini.</p><button class="text-btn" on:click={()=>filter='all'}>Tampilkan semua siswa</button></div>
+      {#if rows.length}<div class="monitor-empty"><p>Belum ada siswa di kategori ini.</p><button class="text-btn" on:click={()=>filter='all'}>Tampilkan semua siswa</button></div>{/if}
     {/each}
     <small class="watch-foot">Progres dihitung dari jawaban tersimpan. Siswa yang sudah mengirim satu percobaan tetap dihitung selesai.</small>
   </section>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Plus, ArrowUpRight, ChevronRight, Send, FilePenLine, UsersRound, ChartNoAxesColumn, Layers, ArrowRight, ClipboardList, CalendarDays } from 'lucide'
-  import { best, type Summary } from '../../backend/quiz'
+  import { deadlineFor, best, type Summary } from '../../backend/quiz'
   import { resultsPath, editorPath, listPath, monitorPath } from './navigation'
   import { classActivity } from './monitor'
   import { BellRing, CircleCheck } from 'lucide'
@@ -79,9 +79,9 @@
             <div class="grow">
               <b>{q.title}</b>
               <small>{q.size} soal · {q.status==='draft'?'Lanjutkan draf':pupils.length?completed+'/'+pupils.length+' mengumpulkan':'Tanpa peserta aktif'}</small>
-              {#if q.dueAt}<small>Tenggat · {dueText(q.dueAt)}</small>{/if}
+              {#if q.dueAt}<small>{q.makeupOpen?'Susulan sampai':'Tenggat'} · {dueText(deadlineFor(q))}</small>{/if}
             </div>
-            <span class={'tag '+q.status}>{statusText[q.status]}</span>
+            <span class={'tag '+q.status}>{q.makeupOpen?'Susulan':statusText[q.status]}</span>
             <Icon icon={ChevronRight} size={16}/>
           </a>
         {/each}

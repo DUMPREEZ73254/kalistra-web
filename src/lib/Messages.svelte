@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { ArrowLeft, ArrowRight, Bell, BellRing, BookOpen, CalendarClock, Check, CheckCheck, ChevronDown, ChevronRight, CircleCheck, MailOpen, MessageCircle, MessagesSquare, Send, X } from 'lucide'
-  import type { Student, Summary } from '../../backend/quiz'
+  import { canStart, deadlineFor, lateCap, type Student, type Summary } from '../../backend/quiz'
   import { studentState, replies, messageLimit, type MailCommand } from '../../backend/mail'
   import { dueText, readable } from './api'
   import { monitorPath } from './navigation'
@@ -16,7 +16,7 @@
   export let deliver:(cmd:MailCommand)=>Promise<void>
   export let begin:((q:Summary)=>void)|undefined=undefined
 
-  const announcement={new:'Kuis baru',reopened:'Kuis dibuka lagi',deadline:'Tenggat berubah'}
+  const announcement={makeup:'Susulan dibuka',new:'Kuis baru',reopened:'Kuis dibuka lagi',deadline:'Tenggat berubah'}
   const ask='Ada yang membuatmu kesulitan mengerjakan kuis ini? Ceritakan di sini supaya Bapak atau Ibu Guru bisa membantumu.'
   const cheer='Terima kasih sudah memberi kabar. Kita bisa membahasnya bersama di kelas, ya!'
   const reminder='Yuk, kerjakan dan kumpulkan kuismu sebelum waktunya habis. Kalau ada kesulitan, beri tahu Bapak atau Ibu Guru, ya!'
@@ -142,7 +142,7 @@
               </span>
               <strong>{item.q.title}</strong>
               {#if msg}<span class="mail-preview">{msg.from==='student'?'Kamu · ':''}{msg.text}</span>{/if}
-              <small>{item.q.status==='closed'?'Kuis sudah ditutup':msg?shortTime(item.at):'Kirim sebelum '+dueText(item.q.dueAt)}</small>
+              <small>{item.q.status==='closed'?'Kuis sudah ditutup':item.q.makeupOpen?'Susulan sampai '+dueText(deadlineFor(item.q)):msg?shortTime(item.at):'Kirim sebelum '+dueText(item.q.dueAt)}</small>
             </span>
             {#if item.unread}<span class="mail-dot"></span>{/if}<Icon icon={ChevronRight} size={17}/>
           </button>
@@ -161,7 +161,7 @@
         {#each staff.pending as alert (alert.q.id)}
           <a class="mail-item" href={monitorPath(alert.q.id)} on:click={()=>popup.close()}>
             <span class="mail-tile sun"><Icon icon={CalendarClock} size={21}/></span>
-            <span class="grow"><span class="mail-caption">{alert.q.status==='closed'?'Kuis ditutup':'Kuis aktif'} · {alert.unanswered.length} perlu dihubungi</span>
+            <span class="grow"><span class="mail-caption">{alert.q.makeupOpen?'Susulan dibuka':alert.q.status==='closed'?'Kuis ditutup':'Kuis aktif'} · {alert.unanswered.length} perlu dihubungi</span>
               <strong>{alert.q.title}</strong>
               <span class="mail-preview">{alert.unanswered.map(r=>group.label(r.name)).join(', ')} belum mengumpulkan.</span>
               <small>Buka Monitoring</small>
@@ -179,11 +179,11 @@
         <Icon icon={BookOpen} size={19}/>
         <div class="grow">
           <strong title={q.title}>{q.title}</strong>
-          <small>{q.status==='closed'?'Kuis sudah ditutup':student?'Kirim sebelum '+dueText(q.dueAt):'Tenggat · '+dueText(q.dueAt)}</small>
+          <small>{q.status==='closed'?'Kuis sudah ditutup':q.makeupOpen?'Susulan sampai '+dueText(deadlineFor(q))+' · Nilai maksimal '+lateCap:student?'Kirim sebelum '+dueText(q.dueAt):'Tenggat · '+dueText(q.dueAt)}</small>
         </div>
-        {#if student && row && q.status==='active' && row.sent.length<q.limit}
+        {#if student && row && canStart(q)}
           <button class="text-btn" disabled={busy} on:click={()=>{popup.close();begin?.(q!)}}>
-            {row.current?'Lanjutkan':row.sent.length?'Coba lagi':'Mulai kuis'} <Icon icon={ArrowRight} size={15}/>
+            {row.current?'Lanjutkan':q.makeupOpen?'Mulai susulan':row.sent.length?'Coba lagi':'Mulai kuis'} <Icon icon={ArrowRight} size={15}/>
           </button>
         {/if}
       </div>

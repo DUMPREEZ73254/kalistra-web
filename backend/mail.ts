@@ -11,7 +11,7 @@ export const replies = [
   'Terima kasih, aku sudah paham!'
 ] as const
 
-export type Notice = { kind:'new'|'reopened'|'deadline'; at:string }
+export type Notice = { kind:'new'|'reopened'|'deadline'|'makeup'; at:string }
 export type Message = {
   id:string; from:'teacher'|'student'; at:string; text:string; readAt?:string
 }
@@ -35,9 +35,9 @@ export function studentState(q:Summary,name:Student){
   const unreadReplies=incoming.filter(m=>!m.readAt).length
   const unreadMessages=outgoing.filter(m=>!m.readAt).length
   const unreadNotice=!!q.notice && q.status==='active' && thread?.readNotice!==q.notice.at &&
-    (q.notice.kind==='new'?!attempts.length:sent.length<q.limit)
+    (q.notice.kind==='makeup'?!sent.length:q.notice.kind==='new'?!attempts.length:sent.length<q.limit&&!sent.some(a=>a.late))
   // After expiry, an earlier reminder is no longer a follow-up about the missed deadline.
-  const since=q.expired?q.dueAt:q.notice?.at
+  const since=q.makeupOpen?q.makeup?.openedAt:q.expired?(q.makeup?.stoppedAt??q.makeup?.until??q.dueAt):q.notice?.at
   const contacted=!!last && (!since||last.at>=since)
   return {name,status,current,sent,messages,last,lastReply:incoming.at(-1),lastSent:outgoing.at(-1),
     unreadReplies,unreadMessages,unreadNotice,contacted}

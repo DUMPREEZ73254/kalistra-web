@@ -196,6 +196,11 @@
         navigate('#/kuis',page==='build');selected=res.quiz.id;notify(cmd.publish?'Kuis aktif. '+(group.ids.length?'Dibagikan ke '+group.ids.length+' siswa.':'Tambahkan siswa di menu Siswa.'):'Draf kuis tersimpan.')
       }else if(cmd.op==='revise'){
         navigate('#/kuis',true);selected=res.quiz.id;notify('Ralat tersimpan. Percobaan yang sudah dimulai tetap memakai versi awalnya.')
+      }else if(cmd.op==='makeup'){
+        navigate('#/kuis/active');selected=res.quiz.id
+        notify('Susulan dibuka sampai '+api.dueText(res.quiz.makeup?.until)+'.')
+      }else if(cmd.op==='stopMakeup'){
+        navigate('#/kuis/closed');selected=res.quiz.id;notify('Susulan ditutup. Nilai yang sudah masuk tetap tersimpan.')
       }else if(cmd.op==='extend'){
         navigate('#/kuis/active');selected=res.quiz.id;notify('Tenggat diperpanjang. Kuis sudah aktif.')
       }else if(cmd.op==='trash'){
@@ -317,7 +322,7 @@
         {:else if teacher && page==='students'}
           <Students accounts={home.students??[]} quizzes={available} {local} {busy} {demoSwitch} {link} {share} change={changeAccount}/>
         {:else}
-          <Collection {group} quizzes={availableWithTrash} {now} {filter} {busy} {send} {builder} highlight={selected} results={(id)=>navigate(resultsPath(id))}/>
+          <Collection {group} quizzes={availableWithTrash} {now} {filter} {busy} {send} {builder} highlight={selected} results={(id)=>{navigate(resultsPath(id));void refresh()}}/>
         {/if}
       </main>
     </div>
