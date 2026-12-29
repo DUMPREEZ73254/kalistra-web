@@ -21,7 +21,7 @@ Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di B
 - **Beranda** menampilkan semua kuis yang dibagikan, ringkasan profil dan stiker. Tugas yang masih perlu dikirim diurutkan mulai dari tenggat terdekat. Ketuk maskot untuk mendapat semangat.
 - **Kuis Saya** mengelompokkan tugas menurut tenggat WIB (**Hari ini** dan **Mendatang**), status pengumpulan dan kesempatan **Susulan**. **Terlewat** hanya berisi kuis siswa yang sudah ditutup tanpa pengumpulan. Kuis yang berakhir sebelum siswa bergabung berlabel **Arsip** dan muncul di **Semua** serta **Ditutup**.
 - **Nilai Saya** menampilkan nilai tiap percobaan, jumlah benar, rata-rata dan nilai terbaik. Hasil hanya mencakup kuis siswa tersebut.
-- **Profilku** menyediakan lima karakter. Pilihan ini disimpan di browser per identitas dan mode. Stiker dihitung dari hasil yang sudah dikirim.
+- **Profilku** menyediakan lima maskot. Di kelas online, pilihan siswa tersimpan di akun dan berlaku di semua perangkat. Saat siswa pertama kali membuka versi baru, pilihan lama di browser ini ikut tersimpan jika belum ada pilihan di akun. Di kelas demo, pilihan hanya tersimpan di browser. Stiker dihitung dari hasil yang sudah dikirim.
 
 ## Monitoring dan notifikasi
 
@@ -53,7 +53,7 @@ Saat tenggat tercapai, server mengunci pengerjaan. Jawaban yang belum dikirim te
 - Klik **Kelas 3 SD** untuk kembali ke Dashboard. Gunakan nama halaman pada jejak navigasi, tombol Kembali atau Maju di browser, atau simpan alamat halaman. Tautan rincian hasil tetap memerlukan akses guru di kelas yang sama.
 - **Kuis Saya → Ralat kuis** dapat mengubah nama, catatan, paket, jumlah soal dan kesempatan pada kuis aktif atau ditutup tanpa mengganti ID kuis. Siswa yang sedang mengerjakan tetap memakai soal dan petunjuk awal. Percobaan baru mengikuti versi terbaru. Batas kesempatan berlaku pada kuis yang sama dan tidak bisa dikurangi jika siswa sudah memulai percobaan kedua. Ralat soal tidak mengubah batas waktu. Jika tenggat diralat, waktu baru berlaku untuk seluruh siswa, termasuk yang sudah mulai.
 - Versi dan jumlah soal disimpan untuk setiap percobaan. **Hasil Kuis** menampilkan nilai dan pembahasan sesuai versi saat siswa mulai. Percobaan dari sebelum fitur ralat otomatis menggunakan versi 1.
-- **Hapus** memindahkan kuis ke **Sampah** setelah konfirmasi. Siswa tidak bisa membuka atau mengirim kuis selama ada di Sampah. **Urungkan** atau **Sampah → Pulihkan kuis** mengembalikan status, progres dan nilai. Tidak ada penghapusan permanen dari menu ini.
+- **Hapus** memindahkan kuis ke **Sampah** setelah konfirmasi. Siswa tidak bisa membuka atau mengirim kuis selama ada di Sampah. **Urungkan** atau **Sampah → Pulihkan kuis** mengembalikan status, progres dan nilai. Hanya guru pemilik kuis yang dapat menghapusnya permanen. Buka **Kuis Saya → Sampah → Hapus permanen**, periksa judul, centang konfirmasi, lalu pilih **Ya, hapus permanen**. Kuis tersebut beserta jawaban, nilai dan pesannya tidak bisa dipulihkan.
 - Ilustrasi bereaksi terhadap gerakan penunjuk dan fokus kolom formulir. Saat sandi ditampilkan, karakternya memalingkan wajah. Animasi menghormati preferensi pengurangan gerak perangkat.
 
 ## Aturan penilaian
@@ -68,7 +68,7 @@ Saat tenggat tercapai, server mengunci pengerjaan. Jawaban yang belum dikirim te
 - Guru bisa memilih **Siswa → Kartu** pada baris siswa mana pun, termasuk akun lama. **Unduh PNG** menyimpan gambar berukuran 1680 × 1080 piksel di perangkat guru. **Bagikan** membuka pilihan aplikasi jika perangkat dapat membagikan file. Jika tidak, unduh lalu lampirkan gambar lewat pesan pribadi.
 - Gambar dibuat di peramban. Kartu memuat nama, kelas, nomor absen, username dan QR yang hanya membuka halaman masuk siswa. Siswa masih harus mengetik sandi. Bagikan satu per satu kepada siswa atau orang tuanya dan hindari grup kelas.
 - Setelah **Buat akun** atau **Reset sandi**, bagian terpisah menampilkan sandi satu kali. **Salin sandi** hanya menyalin sandi. **Cetak dengan sandi** menambahkan slip pribadi yang bisa dipotong dan diserahkan langsung. **Cetak kartu** dan file PNG selalu tanpa sandi. Jika ada orang lain yang mengetahui sandi, segera reset.
-- Lima maskot diundi per kelompok lima siswa berdasarkan urutan pendaftaran dan ID acak. Pembagian dihitung dari seluruh siswa aktif, terlepas dari pencarian. Mengedit nama, mengubah absen, mereset sandi atau menambah siswa berikutnya tidak mengacak ulang kartu yang ada. Setelah siswa dihapus, maskot pada unduhan berikutnya bisa berubah agar pembagiannya tetap merata. Maskot kartu tidak mengubah pilihan avatar di profil siswa.
+- Saat membuat akun, sistem mengundi satu dari lima maskot yang paling sedikit dibagikan sebagai maskot awal di kelas. Pilihan siswa selanjutnya bebas dan tidak mengubah pembagian awal siswa lain. Guru melihat pilihan terbaru di Dashboard, Siswa, Monitoring, Hasil Kuis dan kartu setelah data diperbarui. Klik **Perbarui data** untuk langsung memeriksa perubahan. Unduh atau cetak ulang jika ingin memperbarui salinan lama.
 - Untuk mencoba tanpa akun, buka [contoh kartu di kelas demo](https://kalistra-web.onrender.com/?demo=1#/siswa). Kartu demo ditandai khusus dan hanya mengarah ke demo.
 
 ## Batas prototipe
@@ -95,7 +95,7 @@ bun run dev
 
 Demo bisa dipakai tanpa variabel lingkungan. Untuk kelas online lokal, buat berkas .env di akar berisi VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY dan VITE_API_URL=http://localhost:3000. Gunakan alamat http://localhost:5173. Di backend/.env atur SUPABASE_URL dan SUPABASE_SECRET_KEY. Kunci rahasia hanya berada di backend. Jangan unggah kedua berkas konfigurasi itu ke Git.
 
-Untuk **proyek Supabase baru**, jalankan semua migrasi di folder supabase/migrations berurutan satu kali. Tabel LMS memakai RLS dan akses server. Proyek Kalistra yang sudah terpasang tidak perlu mengulang migrasi.
+Untuk **proyek Supabase baru**, jalankan semua migrasi di folder supabase/migrations berurutan satu kali. Tabel LMS memakai RLS dan akses server. Untuk proyek lama, jalankan hanya migrasi yang belum terpasang sebelum memperbarui API. Migrasi `student_mascots_and_quiz_trash` mengisi maskot awal siswa aktif mengikuti undian kartu sebelumnya.
 
 ~~~sh
 cd backend

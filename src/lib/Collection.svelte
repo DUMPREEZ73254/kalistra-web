@@ -3,7 +3,7 @@
   import { Trash2, Undo2, Plus, Copy, CalendarClock, Pencil, Layers, ChartColumn, Pause, Send, Play, Inbox } from 'lucide'
   import { composition, defaultDue, lateCap, type Command, type Summary } from '../../backend/quiz'
   import Deadline from './Deadline.svelte'
-  import { dateText,dueText,statusText } from './api'
+  import { dateText,dueText,statusText,readable } from './api'
   import { filters, listPath, monitorPath, type Filter } from './navigation'
   import { ListChecks } from 'lucide'
   import Icon from './Icon.svelte'
@@ -26,12 +26,24 @@
     makeupId=''
   }
   export let busy:boolean
+  export let purge:(q:Summary)=>Promise<void>
   export let send:(cmd:Command)=>Promise<void>
   export let results:(id:string)=>void
   export let builder:(quiz?:Summary|null,copy?:boolean)=>void
   export let highlight:string
   export let filter:Filter
   let closing='',deleting:Summary|null=null,dialog:HTMLDialogElement
+  let confirmed=false, purgeError=''
+  async function askDelete(quiz:Summary){
+    confirmed=false;purgeError='';deleting=quiz
+    await tick()
+    dialog.showModal()
+  }
+  async function removeForever(){
+    if(!confirmed||!deleting?.trashedAt||busy)return
+    try{await purge(deleting);dialog.close()}
+    catch(e){purgeError=readable(e);confirmed=false}
+  }
   const options=Object.keys(filters) as Filter[]
   function matches(q:Summary,tab:Filter){
     return tab==='trash'?!!q.trashedAt:!q.trashedAt && (tab==='all'||q.status===tab)
@@ -42,7 +54,7 @@
 <div class="page-title">
   <div>
     <h1>Kuis Saya</h1>
-    <p>Setelah tenggat, buka susulan untuk siswa yang belum mengumpulkan.</p>
+    <p>{filter==='trash'?'Pulihkan kuis atau hapus permanen beserta jawaban, nilai, dan pesan terkait.':'Setelah tenggat, buka susulan untuk siswa yang belum mengumpulkan.'}</p>
   </div>
   <button class="btn primary" on:click={()=>builder()}><Icon icon={Plus} size={18}/> Buat kuis</button>
 </div>
@@ -54,21 +66,35 @@
       </a>
     {/each}
   </nav>
-  <dialog class="delete-dialog" bind:this={dialog} aria-labelledby="delete-title" on:close={()=>deleting=null}>
+  <dialog class="delete-dialog" bind:this={dialog} aria-labelledby="delete-title" on:close={()=>deleting=null} on:cancel={e=>{if(busy)e.preventDefault()}}>
     {#if deleting}
       <div class="delete-icon"><Icon icon={Trash2} size={22}/></div>
-      <h2 id="delete-title">Pindahkan ke Sampah?</h2>
-      <p><strong>{deleting.title}</strong> tidak akan terlihat oleh siswa. Siswa yang sedang mengerjakan perlu menunggu sampai kuis dipulihkan. Draf, jawaban, dan nilai tetap tersimpan.</p>
-      <div class="action-row">
-        <button class="btn secondary" on:click={()=>dialog.close()}>Batal</button>
-        <button class="btn danger" disabled={busy} on:click={()=>{if(deleting){void send({op:'trash',id:deleting.id});dialog.close()}}}>Pindahkan ke Sampah</button>
-      </div>
+      {#if deleting.trashedAt}
+        <h2 id="delete-title">Hapus kuis permanen?</h2>
+        <p><strong>{deleting.title}</strong> akan dihapus bersama seluruh jawaban, nilai, dan pesan untuk kuis ini. Akun siswa dan kuis lain tetap ada.</p>
+        <label class="acknowledge">
+          <input type="checkbox" bind:checked={confirmed} disabled={busy}/>
+          Saya paham kuis ini tidak bisa dipulihkan.
+        </label>
+        {#if purgeError}<p class="error" role="alert">{purgeError}</p>{/if}
+        <div class="action-row">
+          <button class="btn secondary" disabled={busy} on:click={()=>dialog.close()}>Batal</button>
+          <button class="btn danger" disabled={busy||!confirmed} on:click={removeForever}>{busy?'Menghapus…':'Ya, hapus permanen'}</button>
+        </div>
+      {:else}
+        <h2 id="delete-title">Pindahkan ke Sampah?</h2>
+        <p><strong>{deleting.title}</strong> tidak akan terlihat oleh siswa. Siswa yang sedang mengerjakan perlu menunggu sampai kuis dipulihkan. Draf, jawaban, dan nilai tetap tersimpan.</p>
+        <div class="action-row">
+          <button class="btn secondary" on:click={()=>dialog.close()}>Batal</button>
+          <button class="btn danger" disabled={busy} on:click={()=>{if(deleting){void send({op:'trash',id:deleting.id});dialog.close()}}}>Pindahkan ke Sampah</button>
+        </div>
+      {/if}
     {/if}
   </dialog>
 {#if !filtered.length}
   <section class="panel empty">
     {#if filter==='trash'}
-      <Icon icon={Trash2} size={40}/><h2>Sampah kosong</h2><p>Kuis yang dihapus bisa dipulihkan dari sini.</p>
+      <Icon icon={Trash2} size={40}/><h2>Sampah kosong</h2><p>Kuis yang dipindahkan ke Sampah akan muncul di sini.</p>
     {:else}
       <Icon icon={Inbox} size={42}/><h2>Belum ada kuis</h2><p>Buat kuis baru atau lihat kategori lain.</p>
       <button class="btn primary" on:click={()=>builder()}>Deploy Kuis</button>
@@ -113,7 +139,8 @@
     {#if q.trashedAt}
       <div class="action-row">
         <button class="btn primary" disabled={busy} on:click={()=>send({op:'restore',id:q.id})}><Icon icon={Undo2} size={17}/> Pulihkan kuis</button>
-        <small>Dihapus {dateText(q.trashedAt)} · Kembali ke status {statusText[q.status].toLowerCase()}</small>
+        <small>Dipindahkan {dateText(q.trashedAt)}</small>
+        <button class="btn secondary permanent" disabled={busy} on:click={()=>askDelete(q)}><Icon icon={Trash2} size={16}/> Hapus permanen</button>
       </div>
     {:else}
       <div class="action-row manage">
@@ -137,7 +164,7 @@
             <button class="btn secondary" disabled={busy} on:click={()=>send({op:'open',id:q.id})}><Icon icon={Play} size={15}/> Buka kembali</button>
           {/if}
         {/if}
-        <button class="btn secondary trash-btn" disabled={busy} on:click={async()=>{deleting=q;await tick();dialog.showModal()}}><Icon icon={Trash2} size={16}/> Hapus</button>
+        <button class="btn secondary trash-btn" disabled={busy} on:click={()=>askDelete(q)}><Icon icon={Trash2} size={16}/> Hapus</button>
       </div>
       {#if makeupId===q.id && q.expired}
         <div class="extend-box makeup" role="group" aria-label="Jadwal susulan">
@@ -172,6 +199,11 @@
 {/each}
 
 <style>
+  .permanent{color:#ad3344;border-color:#efc8ca}
+  .permanent:hover:not(:disabled){color:#912633;background:#fff2f3}
+  .acknowledge{display:flex;align-items:flex-start;gap:10px;cursor:pointer;line-height:1.45;color:#842538}
+  .acknowledge input{flex:none;width:18px;height:18px;padding:0;margin:1px 0 0;accent-color:#ae3141}
+  .delete-dialog strong{overflow-wrap:anywhere}
   .open-makeup{background:#f1eeff;color:#5134bb;border-color:#d6cef8}
   .quiz-item .enrolled{font-size:13px;margin:12px 0 0}
   .extend-box.makeup{padding-top:18px}

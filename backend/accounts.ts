@@ -1,3 +1,4 @@
+import { mascotFor, validMascot } from './mascot'
 import { randomInt } from 'node:crypto'
 import { supabase as db } from './supabase'
 import { need, Problem, uuid } from './quiz'
@@ -5,8 +6,8 @@ import { digest, loginName, makePassword, newKey, passwordHash, profile, session
 
 const accounts='lms_students', sessions='lms_student_sessions'
 // The public projection is the only account data ever returned to a teacher.
-const fields='id,name,username,attendance_no,created_at,revision'
-type Account = { id:string; name:string; username:string; attendance_no:number; created_at:string; revision:number }
+const fields='id,name,username,attendance_no,created_at,revision,initial_mascot,mascot'
+type Account = { id:string; name:string; username:string; attendance_no:number; created_at:string; revision:number; initial_mascot:number; mascot:number|null }
 export function check(error:{code?:string; message:string}|null) {
   if (!error) return
   console.error('LMS database',error.code)
@@ -110,19 +111,34 @@ export async function join(req:Request,body:unknown){
   await db.from(sessions).delete().lt('expires_at',new Date().toISOString())
   return {token}
 }
-type Identity={id:string; teacher_id:string; name:string; signing_key:string; created_at:string; removed_at:string|null}
+type Identity=Omit<Account,'attendance_no'|'username'> & {teacher_id:string; signing_key:string; removed_at:string|null}
 export async function identifyStudent(token:string){
   need(token.length<1024 && token.split('.').length===3,sessionEnded,401)
   // Lookup by digest first. No identity or class is taken from unverified claims.
   const {data,error}=await db.from(sessions)
-    .select('student:lms_students!inner(id,teacher_id,name,signing_key,created_at,removed_at)')
+    .select('student:lms_students!inner(id,teacher_id,name,signing_key,created_at,removed_at,revision,initial_mascot,mascot)')
     .eq('token_hash',digest(token)).gt('expires_at',new Date().toISOString())
     .maybeSingle<{student:Identity}>()
   check(error)
   const user=data?.student
   need(user && user.signing_key && !user.removed_at,sessionEnded,401)
   await verifySession(token,user.id,user.signing_key)
-  return {role:'student' as const,name:user.id,display:user.name,owner:user.teacher_id,joined:user.created_at}
+  return {role:'student' as const,name:user.id,display:user.name,owner:user.teacher_id,joined:user.created_at,
+    revision:user.revision,mascot:mascotFor(user),hasChoice:user.mascot!==null}
+}
+
+export async function saveMascot(who:Awaited<ReturnType<typeof identifyStudent>>, input:unknown){
+  const b=input as {mascot?:unknown; importLocal?:boolean}
+  need(b && validMascot(b.mascot),'Pilih salah satu dari lima maskot.')
+  // Only the current student's session supplies the identity. Do not let a
+  // browser importing an old local preference replace a newer device's choice.
+  let write=db.from(accounts).update({mascot:b.mascot})
+    .eq('id',who.name).eq('teacher_id',who.owner).eq('revision',who.revision).is('removed_at',null)
+  if(b.importLocal===true)write=write.is('mascot',null)
+  const {data,error}=await write.select('mascot').maybeSingle()
+  check(error)
+  need(data,'Profil berubah. Muat ulang profilmu, ya.',409)
+  return {mascot:data.mascot as number}
 }
 export async function logoutStudent(token:string){
   check((await db.from(sessions).delete().eq('token_hash',digest(token))).error)

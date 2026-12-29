@@ -6,6 +6,7 @@
   import { BellRing, CircleCheck } from 'lucide'
   import { statusText, dueText } from './api'
   import Icon from './Icon.svelte'
+  import PupilAvatar from './PupilAvatar.svelte'
   import SchoolFriends from './SchoolFriends.svelte'
   import Art from './Art.svelte'
   export let name:string
@@ -97,10 +98,10 @@
     <section class="panel activity progress-list">
       <div class="spread"><h2><Icon icon={UsersRound} size={20}/>Progres siswa</h2><a class="text-btn" href="#/siswa">Lihat siswa <Icon icon={ArrowRight} size={15}/></a></div>
       <small>{published.length?'Semua kuis yang dibagikan, termasuk yang ditutup':'Belum ada kuis yang dibagikan'}</small>
-      {#each progress as row,i}
+      {#each progress as row}
         {@const target=row.incoming[0]??row.missing[0]}
         <a href={target?monitorPath(target.q.id):'#/siswa'} class="student-progress">
-          <div class={'avatar tint'+i%5}>{group.label(row.student)[0]?.toUpperCase()}</div>
+          <PupilAvatar {group} id={row.student}/>
           <div class="grow">
             <div class="spread"><b>{group.label(row.student)}</b><small>{row.total?row.count+'/'+row.total:'—'}</small></div>
             <div class="track"><i style:width={(row.total?100*row.count/row.total:0)+'%'}></i></div>

@@ -35,6 +35,14 @@ export type Command =
   | { op: 'close' | 'open' | 'trash' | 'restore'; id: string }
   | { op: 'begin'; id: string; expected: number; edition?:number }
   | { op: 'save' | 'submit'; id: string; attempt: string; version: number; answers: Inputs }
+export type PurgeRequest={id:string; trashedAt:string; confirm:true}
+
+export function checkPurge(q:Quiz,who:Role,request:PurgeRequest){
+  need(who.role==='teacher','Hanya guru yang dapat menghapus kuis.',403)
+  need(request?.confirm===true && request.id===q.id,'Konfirmasi penghapusan kuis terlebih dahulu.')
+  need(q.trashedAt && q.trashedAt===request.trashedAt,
+    'Kuis tidak lagi berada di Sampah atau sudah berubah. Perbarui daftar.',409)
+}
 export type Result = { quiz: Summary; attempt?: Attempt }
 export class Problem extends Error {
   status: number
@@ -306,7 +314,7 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
         break
       }
       case 'trash':
-        q.trashedAt=new Date().toISOString()
+        q.trashedAt=new Date(now).toISOString()
         break
       case 'restore':
         need(q.trashedAt,'Kuis ini tidak ada di Sampah.',409)

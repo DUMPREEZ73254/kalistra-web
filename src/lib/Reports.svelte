@@ -6,6 +6,7 @@
   import { best, lateCap, type Mark, type Summary, type Review } from '../../backend/quiz'
   import { getReview, dateText, dueText, statusText, readable } from './api'
   import Icon from './Icon.svelte'
+  import PupilAvatar from './PupilAvatar.svelte'
   import type { Directory } from './directory'
   export let group:Directory
   export let quizzes:Summary[]
@@ -94,9 +95,9 @@
       <p class="hint"><Icon icon={LockKeyhole} size={15}/> Pembahasan terbuka per percobaan sesudah dikumpulkan.</p>
       {#if rows.length>active.length}<p class="hint">Nilai arsip tetap bisa dilihat dan tidak masuk ringkasan kelas.</p>{/if}
       {#if error}<p role="alert" class="error">{error}</p>{/if}
-      {#each rows as row,i}
+      {#each rows as row}
         <div class="learner report">
-          <div class={'avatar tint'+i%5}>{group.label(row.name)[0]?.toUpperCase()}</div>
+          <PupilAvatar {group} id={row.name}/>
           <div class="grow"><strong>{group.label(row.name)}</strong><small>{active.includes(row.name)?'':'Arsip · '}{row.marks.length?timing(row.marks[0]):quiz.status==='closed'?'Terlewat':row.ongoing?'Sedang mengerjakan':quiz.makeupOpen?'Bisa ikut susulan':'Belum mulai'}</small></div>
           {#if row.marks.length}
             <div class="grades">{#each row.marks as m}

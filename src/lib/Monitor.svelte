@@ -5,6 +5,7 @@
   import { dueText, statusText } from './api'
   import { classActivity, shortTime, statusLabel, type Talk } from './monitor'
   import Icon from './Icon.svelte'
+  import PupilAvatar from './PupilAvatar.svelte'
 
   import type { Directory } from './directory'
   export let group:Directory
@@ -91,7 +92,7 @@
     {#each shown as row (row.name)}
       <div class="monitor-row">
         <div class="monitor-person">
-          <span class={'avatar tint'+group.ids.indexOf(row.name)%5}>{group.label(row.name)[0]?.toUpperCase()}</span>
+          <PupilAvatar {group} id={row.name}/>
           <div class="grow"><b>{group.label(row.name)}</b>
             {#if row.sent.length}
               <small>{row.sent.length}× kirim{row.current?' · Percobaan kedua belum dikirim':''}</small>

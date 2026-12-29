@@ -3,11 +3,11 @@
   import { BookOpen, Check, Copy, IdCard, KeyRound, Link2, Pencil, Plus, Printer, Search, Trash2, UsersRound, X } from 'lucide'
   import { best, roster, type Summary } from '../../backend/quiz'
   import { readable } from './api'
-  import { numberLabel, type Account, type AccountChange, type ChangeResult } from './directory'
+  import { numberLabel, type Account, type Directory, type AccountChange, type ChangeResult } from './directory'
   import Icon from './Icon.svelte'
   import StudentCard from './StudentCard.svelte'
-  import Buddy from './Buddy.svelte'
-  import { dealMascots, mascots } from './cards'
+  import PupilAvatar from './PupilAvatar.svelte'
+  export let group:Directory
   import SchoolFriends from './SchoolFriends.svelte'
 
   export let accounts:Account[]
@@ -23,11 +23,11 @@
   let step:'create'|'edit'|'reset'|'remove'|'card'='create'
   let target:Account|undefined
   let name='', number:number|undefined, password='', error='', copied=false, search=''
-  let pick=0, paper=false
+  let paper=false
+  $: pick=target?group.animal(target.id)??0:0
   const titles={create:'Tambah siswa',edit:'Edit siswa',reset:'Reset kata sandi?',remove:'Hapus akun siswa?',card:'Kartu masuk siswa'}
   const actions={create:'Buat akun',edit:'Simpan perubahan',reset:'Reset kata sandi',remove:'Hapus akun'}
   $: pupils=local?roster.map((name,i)=>({name,id:name,username:'',attendance_no:i+1,revision:0,created_at:''})):accounts
-  $: animals=local?new Map(roster.map((n,i)=>[n,i])):dealMascots(accounts)
   $: query=search.trim().toLowerCase()
   $: filtered=pupils.filter(s=>[s.name,s.username,numberLabel(s.attendance_no)].some(text=>text.toLowerCase().includes(query)))
   function progress(id:string,all:Summary[]){
@@ -46,9 +46,6 @@
     if(op==='create'||op==='edit')nameField.focus()
   }
   async function showCard(student:Account,secret=''){
-    // A newly issued account must participate in the draw before previewing.
-    await tick()
-    pick=animals.get(student.id)??0
     step='card';target=student;password=secret;copied=false;error='';paper=false
     await tick()
     if(!modal.open)modal.showModal()
@@ -138,10 +135,9 @@
     </div>
   {:else}
     {#each filtered as pupil (pupil.id)}
-      {@const animal=animals.get(pupil.id)??0}
       {@const scores=progress(pupil.id,quizzes)}
       <div class="pupil">
-        <div class={'avatar mascot tint'+animal} title={mascots[animal]}><Buddy pick={animal}/></div>
+        <PupilAvatar {group} id={pupil.id}/>
         <div class="student-info">
           <strong>{pupil.name}</strong>
           <small>Absen {numberLabel(pupil.attendance_no)}{#if !local} · <b>{pupil.username}</b>{/if}</small>
@@ -170,7 +166,9 @@
   </div>
   {#if step==='card' && target}
     <div class="login-card" data-nosnippet>
-      <StudentCard name={target.name} number={target.attendance_no} username={local?target.name:target.username} {pick} demo={local}/>
+      {#key target.id+'-'+pick}
+        <StudentCard name={target.name} number={target.attendance_no} username={local?target.name:target.username} {pick} demo={local}/>
+      {/key}
       {#if password}
         <section class="secret">
           <div class="secret-heading"><Icon icon={KeyRound} size={16}/>Sandi pribadi · Hanya tampil sekali</div>
@@ -178,7 +176,7 @@
             <div class="slip-user"><dt>Username</dt><dd>{target.username}</dd></div>
             <div><dt>Kata sandi</dt><dd>{password}</dd></div>
           </dl>
-          <p>Berikan langsung kepada siswa atau orang tuanya. Simpan sebelum menutup jendela ini.</p>
+          <p>Simpan di pengelola kata sandi atau cetak untuk diserahkan langsung kepada siswa atau orang tuanya.</p>
           <div class="secret-actions">
             <button class="text-btn" on:click={copyPassword}><Icon icon={copied?Check:Copy} size={15}/>{copied?'Tersalin':'Salin sandi'}</button>
             <button class="text-btn" on:click={printSecret}><Icon icon={Printer} size={15}/>Cetak dengan sandi</button>
@@ -190,7 +188,7 @@
     {#if password}
       <button class="btn secondary full saved" on:click={()=>modal.close()}>Sudah saya simpan</button>
     {:else if !local}
-      <p class="again">Sandi tetap sama. Jika siswa lupa sandi, gunakan <b>Reset sandi</b> di daftar siswa.</p>
+      <p class="again">Jika lupa, pilih <b>Reset sandi</b> di daftar siswa. Akun dan nilai tetap tersimpan.</p>
     {/if}
   {:else if step!=='card'}
     <form on:submit|preventDefault={submit}>
@@ -205,7 +203,7 @@
       {:else if target}
         <div class="selected"><strong>{target.name}</strong><small>Absen {numberLabel(target.attendance_no)} · {target.username}</small></div>
         {#if step==='reset'}
-          <p>Sandi lama akan berhenti berlaku dan siswa harus masuk lagi di semua perangkat. Simpan kartu baru sebelum menutupnya.</p>
+          <p>Sandi lama akan berhenti berlaku dan siswa harus masuk lagi di semua perangkat. Simpan sandi baru sebelum menutup jendela. Nilai siswa tetap tersimpan.</p>
         {:else}
           <p>Akun akan dikeluarkan dari kelas dan tidak bisa digunakan lagi. Nilai serta percakapan tetap tersimpan di Hasil Kuis sebagai arsip.</p>
         {/if}
@@ -244,7 +242,7 @@
   .commands .btn{min-height:38px;font-size:13px;padding:9px 12px;gap:6px}
   .commands .view-card{color:#593ac1;border-color:#e0d9ff;background:#f6f4ff}
   .commands .view-card:hover{background:#ede9ff}
-  .pupil .mascot{width:44px;height:44px;padding:4px}
+  .pupil :global(.mascot){width:44px;height:44px}
   .remove{color:#bb3449}
   .account{width:min(460px,calc(100% - 24px));max-height:92dvh;border:0;border-radius:22px;padding:26px;color:var(--ink);box-shadow:0 25px 60px #221e5326}
   .account::backdrop{background:#17163966;backdrop-filter:blur(4px)}

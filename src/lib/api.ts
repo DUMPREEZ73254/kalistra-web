@@ -1,10 +1,11 @@
 import { supabase } from './supabase'
-import { newQuiz, apply, review, visible, listed, need, Problem, roster } from '../../backend/quiz'
+import { newQuiz, apply, review, visible, listed, need, Problem, roster, checkPurge } from '../../backend/quiz'
 import { minuteWIB } from '../../backend/quiz'
-import type { Command, Result, Role, Student, Quiz, Summary, Review } from '../../backend/quiz'
+import { validMascot } from '../../backend/mascot'
+import type { Command, PurgeRequest, Result, Role, Student, Quiz, Summary, Review } from '../../backend/quiz'
 
 import type { Account, AccountChange, ChangeResult } from './directory'
-export type Home = { serverNow?:number; role:'teacher'|'student'; name:string; studentId?:string; students?:Account[]; quizzes:Summary[] }
+export type Home = { mascot?:number; hasChoice?:boolean; demoPicks?:number[]; serverNow?:number; role:'teacher'|'student'; name:string; studentId?:string; students?:Account[]; quizzes:Summary[] }
 const api = (import.meta.env.VITE_API_URL || 'https://kalistra-api.onrender.com').replace(/\/$/,'') + '/api/lms'
 const box='kalistra:local:v1'
 const key='kalistra:mode'
@@ -82,14 +83,48 @@ export async function logout(){
 }
 let offset=0
 export const clock=()=>Date.now()+(demo()?0:offset)
+function oldChoice(key:string){
+  try{
+    const raw=localStorage.getItem(key)
+    return raw && /^[0-4]$/.test(raw)?Number(raw):undefined
+  }catch{return undefined}
+}
+const demoKey=(name:string)=>'kalistra:avatar:demo:'+name
+
+export async function saveMascot(mascot:number){
+  need(validMascot(mascot),'Pilih hewan yang tersedia.')
+  if(!demo())return request<{mascot:number}>('/mascot',{mascot})
+  const role=who()
+  need(role.role==='student','Masuk sebagai siswa untuk memilih maskot.',403)
+  localStorage.setItem(demoKey(role.name),String(mascot))
+  return {mascot}
+}
+
+// Import an explicit choice made in the previous browser-only version once.
+// The server never lets an old browser overwrite an already saved choice.
+async function importOldChoice(next:Home){
+  if(next.role!=='student'||!next.studentId||next.hasChoice!==false)return
+  const key='kalistra:avatar:kelas:'+next.studentId
+  const mascot=oldChoice(key)
+  if(mascot===undefined)return
+  try{
+    const result=await request<{mascot:number}>('/mascot',{mascot,importLocal:true})
+    next.mascot=result.mascot
+    next.hasChoice=true
+    localStorage.removeItem(key)
+  }catch{ /* The profile remains usable if the old setting cannot be imported. */ }
+}
 export async function loadHome():Promise<Home>{
   if(!demo()){
     const next=await request<Home>('')
     if(next.serverNow)offset=next.serverNow-Date.now()
+    await importOldChoice(next)
     return next
   }
   const role=who()
-  return {role:role.role,name:role.role==='student'?role.name:'Guru Demo',quizzes:all()
+  const demoPicks=roster.map((id,i)=>oldChoice(demoKey(id))??i)
+  return {role:role.role,name:role.role==='student'?role.name:'Guru Demo',
+    ...(role.role==='student'?{mascot:demoPicks[roster.indexOf(role.name)]}:{demoPicks}),quizzes:all()
     .filter(q=>listed(q,role)).map(q=>visible(q,role))}
 }
 export async function command(cmd:Command):Promise<Result>{
@@ -111,6 +146,18 @@ export async function command(cmd:Command):Promise<Result>{
     return result
   }
   return navigator.locks ? navigator.locks.request(box,update):update()
+}
+export async function purgeQuiz(body:PurgeRequest){
+  if(!demo())return request<{removed:string}>('/quiz/purge',body)
+  const remove=()=>{
+    const list=all()
+    const q=list.find(item=>item.id===body.id)
+    need(q,'Kuis tidak ditemukan.',404)
+    checkPurge(q,who(),body)
+    localStorage.setItem(box,JSON.stringify(list.filter(item=>item.id!==q.id)))
+    return {removed:q.id}
+  }
+  return navigator.locks?navigator.locks.request(box,remove):remove()
 }
 export async function getReview(id:string,attempt:string):Promise<Review>{
   if(!demo())return request<Review>('/review/'+id+'/'+attempt)

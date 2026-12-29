@@ -1,13 +1,14 @@
 import { Elysia } from 'elysia'
 import { cors } from '@elysia/cors'
-import { check, join, students, manage, identifyStudent, logoutStudent } from './accounts'
+import { check, join, students, manage, identifyStudent, logoutStudent, saveMascot } from './accounts'
 import { supabase as db } from './supabase'
-import { apply, newQuiz, review, visible, listed, need, Problem, assigned, uuid } from './quiz'
-import type { Quiz, Command, Role } from './quiz'
+import { apply, newQuiz, review, visible, listed, need, Problem, assigned, uuid, checkPurge } from './quiz'
+import type { Quiz, Command, Role, PurgeRequest } from './quiz'
 
 const web = 'https://kalistra-web.onrender.com'
 const classrooms='lms_classes', quizzes='lms_quizzes'
-type Principal = Role & { owner: string; display?:string; email?: string }
+type Principal = (Extract<Role,{role:'teacher'}> & {owner:string; email:string|undefined})
+  | Awaited<ReturnType<typeof identifyStudent>>
 async function classroom(owner:string){
   const {data,error}=await db.from(classrooms).select('teacher_id').eq('teacher_id',owner).maybeSingle()
   check(error)
@@ -36,7 +37,8 @@ async function home(who:Principal){
   const items:Quiz[]=(data??[]).map(v=>v.data)
   const serverNow=Date.now()
   return {role:who.role,name:who.role==='student'?who.display:who.email?.split('@')[0],
-    studentId:who.role==='student'?who.name:undefined,students:list,serverNow,
+    ...(who.role==='student'?{studentId:who.name,mascot:who.mascot,hasChoice:who.hasChoice}:{}),
+    students:list,serverNow,
     quizzes:items.filter(q=>listed(q,who)).map(q=>visible(q,who,serverNow))}
 }
 async function lookup(id:string,owner:string){
@@ -45,6 +47,20 @@ async function lookup(id:string,owner:string){
   check(error)
   need(data,'Kuis tidak ditemukan.',404)
   return {quiz:data.data as Quiz,revision:data.revision as number}
+}
+async function purge(who:Principal,body:PurgeRequest){
+  need(who.role==='teacher','Akses khusus guru.',403)
+  need(body && uuid(body.id),'ID kuis tidak valid.')
+  const {quiz,revision}=await lookup(body.id,who.owner)
+  checkPurge(quiz,who,body)
+  // A concurrent restore increments revision. Never retry a permanent delete
+  // against a newer revision or a quiz moved to the trash a second time.
+  const {data,error}=await db.from(quizzes).delete()
+    .eq('teacher_id',who.owner).eq('id',quiz.id).eq('revision',revision)
+    .select('id').maybeSingle()
+  check(error)
+  need(data,'Kuis berubah. Perbarui Sampah dan periksa kembali.',409)
+  return {removed:quiz.id}
 }
 async function command(who:Principal,cmd:Command){
   need(cmd && typeof cmd.op==='string','Permintaan tidak valid.')
@@ -86,13 +102,19 @@ const app = new Elysia({serve:{maxRequestBodySize:32768}})
     set.status=500
     return {message:'Server belum dapat memproses permintaan.'}
   })
-  .get('/',()=>({message:'KALISTRA API berhasil dijalankan!',status:'success',version:'lms-6'}))
+  .get('/',()=>({message:'KALISTRA API berhasil dijalankan!',status:'success',version:'lms-7'}))
   .post('/api/lms/join',({request,body})=>join(request,body))
   .post('/api/lms/logout',async({request})=>{
     const key=request.headers.get('Authorization')||''
     if(key.startsWith('Student '))await logoutStudent(key.slice(8))
     return {ok:true}
   })
+  .post('/api/lms/mascot',async({request,body})=>{
+    const who=await identify(request)
+    need(who.role==='student','Hanya siswa yang dapat memilih maskotnya.',403)
+    return saveMascot(who,body)
+  })
+  .post('/api/lms/quiz/purge',async({request,body})=>purge(await identify(request),body as PurgeRequest))
   .post('/api/lms/students',async({request,body})=>{
     const who=await identify(request)
     need(who.role==='teacher','Akses khusus guru.',403)

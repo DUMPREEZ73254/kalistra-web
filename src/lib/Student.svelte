@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { ArrowRight, ArrowRightLeft, BookOpen, CalendarClock, ChartColumn, Check, ChevronDown, ChevronRight, CircleCheck, Clock3, House, LogOut, Medal, NotebookPen, Play, RefreshCw, RotateCcw, Sparkles, Star, Target, Trophy, UserRound } from 'lucide'
-  import { roster, best, canStart, deadlineFor, lateCap, composition, type Command, type Summary } from '../../backend/quiz'
-  import { type Home, dueText, remaining } from './api'
+  import { mascots as animals, mascotFor } from '../../backend/mascot'
+  import { best, canStart, deadlineFor, lateCap, composition, type Command, type Summary } from '../../backend/quiz'
+  import { type Home, readable, dueText, remaining } from './api'
   import { schedule, closingTime, missed, period } from './schedule'
   import Brand from './Brand.svelte'
   import Icon from './Icon.svelte'
@@ -31,12 +32,11 @@
     {id:'nilai',label:'Nilai Saya',icon:ChartColumn},
     {id:'profil',label:'Profilku',icon:UserRound}
   ]
-  const animals=['Kucing','Kelinci','Beruang','Katak','Penguin']
+  export let chooseMascot:(pick:number)=>Promise<void>
   const studentId=home.studentId??home.name
-  const key='kalistra:avatar:'+(local?'demo:':'kelas:')+studentId
-  const initial=Number(localStorage.getItem(key)??(local?roster.findIndex(n=>n===home.name):0))
-  let pick=animals[initial]?initial:0
-  let tab='Semua',happy=false,cheer=0,selectedSticker=-1,changed=false
+  let saving=false, choiceError='', chosen=-1
+  $: pick=mascotFor(home)
+  let tab='Semua',happy=false,cheer=0,selectedSticker=-1
   let timer:ReturnType<typeof setTimeout>
   const cheers=['Hebat! Teruslah berlatih, ya!','Baca soalnya pelan-pelan, ya.','Kamu pasti bisa!','Yuk, periksa jawaban sebelum dikirim!']
   function greet(){
@@ -44,8 +44,16 @@
     timer=setTimeout(()=>happy=false,2600)
   }
   onDestroy(()=>clearTimeout(timer))
-  function choose(value:number){
-    pick=value;localStorage.setItem(key,String(pick));changed=true;greet()
+  async function choose(value:number){
+    if(busy||saving)return
+    choiceError=''
+    saving=true
+    try{
+      await chooseMascot(value)
+      chosen=value
+      greet()
+    }catch(e){choiceError=readable(e)}
+    finally{saving=false}
   }
   const done=(q:Summary)=>q.attempts.filter(a=>a.submitted)
   const ongoing=(q:Summary)=>q.attempts.find(a=>!a.submitted)
@@ -277,17 +285,23 @@
     {:else if page==='profil'}
       <div class="kid-grid profile-screen">
         <div class="kid-panel picker">
-          <h1>Teman belajarku</h1><p>Pilih hewan favoritmu. Ia akan menemanimu di Beranda.</p>
+          <h1>Teman belajarku</h1><p>Pilih hewan favoritmu. Ia akan muncul di Beranda dan kartu siswamu.</p>
           <div class="animal-row">
             {#each animals as animal,i}
-              <button on:click={()=>choose(i)} aria-pressed={pick===i}>
+              <button disabled={busy||saving} on:click={()=>choose(i)} aria-pressed={pick===i}>
                 <Buddy pick={i} happy={pick===i}/>
                 {animal}
                 {#if pick===i}<span><Icon icon={Check} size={14}/></span>{/if}
               </button>
             {/each}
           </div>
-          <p class="picker-hint" aria-live="polite">{changed?animals[pick]+' dipilih! ':''}Pilihanmu tersimpan di browser ini.</p>
+          <p class="picker-hint" aria-live="polite">
+            {#if saving}Menyimpan pilihanmu…
+            {:else if choiceError}{choiceError}
+            {:else if local}{animals[pick]} dipilih. Kelas demo menyimpan pilihan di browser ini.
+            {:else if chosen===pick||home.hasChoice}{animals[pick]} dipilih! Gurumu juga bisa melihatnya.
+            {:else}{animals[pick]} adalah teman pertamamu. Kamu boleh menggantinya kapan saja.{/if}
+          </p>
           <a href="#/siswa/beranda" class="kid-btn">Kembali ke Beranda <Icon icon={ArrowRight} size={16}/></a>
         </div>
         <div class="kid-side">{@render profile()}{@render stickerShelf()}</div>

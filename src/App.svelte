@@ -45,7 +45,7 @@
   $: availableWithTrash=view?.quizzes??[]
   $: available=availableWithTrash.filter(q=>!q.trashedAt)
   $: current=view?.quizzes.find(q=>q.id===selected)
-  $: group=directory(home?.students??[],local)
+  $: group=directory(home?.students??[],local,home?.demoPicks)
   $: crumbs=breadcrumbs(page,filter,seed,copy,page==='results'||page==='monitor'?current:undefined,detail,group.label)
   $: unread=teacher?teacherAlerts(available,group).incoming.length:0
   const link=window.location.origin+'/?siswa=1'
@@ -64,6 +64,30 @@
       if(change.op==='edit')notify('Data siswa diperbarui.')
       if(change.op==='remove')notify('Akun siswa dihapus dari kelas. Hasil kuis tetap tersimpan.')
       return result
+    }finally{busy=false}
+  }
+  async function chooseMascot(pick:number){
+    if(busy||home?.role!=='student')throw new Error('busy')
+    const prior=version
+    busy=true
+    try{
+      const result=await api.saveMascot(pick)
+      if(!home||prior!==version)throw new Error('session')
+      version++
+      home={...home,mascot:result.mascot,hasChoice:true}
+    }finally{busy=false}
+  }
+  async function purge(quiz:Summary){
+    if(busy||home?.role!=='teacher'||!quiz.trashedAt)throw new Error('busy')
+    const prior=version
+    busy=true;error=''
+    try{
+      const {removed}=await api.purgeQuiz({id:quiz.id,trashedAt:quiz.trashedAt,confirm:true})
+      if(!home||prior!==version||removed!==quiz.id)throw new Error('session')
+      version++
+      home={...home,quizzes:home.quizzes.filter(q=>q.id!==removed)}
+      if(selected===removed)selected=''
+      notify('Kuis dihapus permanen.')
     }finally{busy=false}
   }
   function notify(message:string,undoId=''){
@@ -260,7 +284,7 @@
     if(!result)void refresh()
   }}/>
 {:else if !teacher && view}
-  <Student home={view} {page} {now} {busy} {error} {local} {refreshing} {refresh} {send} {leave} {demoSwitch} {deliver}/>
+  <Student {chooseMascot} home={view} {page} {now} {busy} {error} {local} {refreshing} {refresh} {send} {leave} {demoSwitch} {deliver}/>
 {:else}
   <div class="layout">
     <aside class="rail">
@@ -320,9 +344,9 @@
         {:else if teacher && page==='results'}
           {#key path}<Reports {group} quizzes={available} initial={selected} {detail} create={()=>builder()}/>{/key}
         {:else if teacher && page==='students'}
-          <Students accounts={home.students??[]} quizzes={available} {local} {busy} {demoSwitch} {link} {share} change={changeAccount}/>
+          <Students {group} accounts={home.students??[]} quizzes={available} {local} {busy} {demoSwitch} {link} {share} change={changeAccount}/>
         {:else}
-          <Collection {group} quizzes={availableWithTrash} {now} {filter} {busy} {send} {builder} highlight={selected} results={(id)=>{navigate(resultsPath(id));void refresh()}}/>
+          <Collection {purge} {group} quizzes={availableWithTrash} {now} {filter} {busy} {send} {builder} highlight={selected} results={(id)=>{navigate(resultsPath(id));void refresh()}}/>
         {/if}
       </main>
     </div>
