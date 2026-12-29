@@ -7,6 +7,8 @@
   import { filters, listPath, monitorPath, type Filter } from './navigation'
   import { ListChecks } from 'lucide'
   import Icon from './Icon.svelte'
+  import type { Directory } from './directory'
+  export let group:Directory
   export let quizzes:Summary[]
   export let now:number
   let extending='',dueAt=''
@@ -62,7 +64,8 @@
 {/if}
 {#each filtered as q (q.id)}
   {@const level=composition(q.packs,q.size).level}
-  {@const marks=q.attempts.filter(a=>a.submitted)}
+  {@const pupils=group.members(q)}
+  {@const marks=q.attempts.filter(a=>a.submitted && pupils.includes(a.student))}
   {@const count=new Set(marks.map(a=>a.student)).size}
   {@const staleDraft=q.status==='draft'&&(!q.dueAt||Date.parse(q.dueAt)<=now)}
   <article class="panel segment quiz-item" class:highlight={q.id===highlight}>
@@ -76,7 +79,7 @@
         </div>
       </div>
       {#if q.status!=='draft'}
-        <div class="right"><strong>{count}/5</strong><small>Sudah kirim</small></div>
+        <div class="right"><strong>{count}/{pupils.length}</strong><small>Sudah kirim</small></div>
       {/if}
     </div>
     <div class="qty">{#each q.packs as pack}<span>×{pack}</span>{/each}</div>

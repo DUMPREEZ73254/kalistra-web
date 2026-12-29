@@ -3,6 +3,8 @@ import { apply, newQuiz, visible, type Role, type Student, type Quiz } from './q
 import { studentState, replies, messageLimit, type MailCommand } from './mail'
 import { overview, teacherAlerts, studentAlerts } from '../src/lib/monitor'
 
+import {directory} from '../src/lib/directory'
+const demo=directory([],true)
 const teacher:Role={role:'teacher'}
 const me:Role={role:'student',name:'Estesti'}
 const second:Role={role:'student',name:'Masp'}
@@ -15,7 +17,7 @@ const contact=(q:Quiz,students:Student[]=['Estesti'],text='Ada kesulitan?')=>({
 })
 const reply=(q:Quiz,text:string=replies[0])=>({op:'reply' as const,id:q.id,requestId:crypto.randomUUID(),text})
 const cards=(q:Quiz,now=time)=>studentAlerts([visible(q,me,now)],'Estesti')
-const notifications=(q:Quiz,now=time)=>teacherAlerts([visible(q,teacher,now)])
+const notifications=(q:Quiz,now=time)=>teacherAlerts([visible(q,teacher,now)],demo)
 
 test('notifikasi saat draf dibagikan, bacaan tiap siswa terpisah, perpanjangan menghasilkan kabar baru',()=>{
   const q=make(false)
@@ -77,12 +79,12 @@ test('pengingat massal tidak pernah mengenai siswa yang sudah mengumpulkan walau
   const first=apply(q,me,{op:'begin',id:q.id,expected:0},time).attempt!
   apply(q,me,{op:'save',id:q.id,attempt:first.id,version:0,answers:[0,...Array(9).fill(null)]},time+1)
   const summary=visible(q,teacher,time+2)
-  expect(overview(summary).rows[0]!.status).toBe('started')
+  expect(overview(summary,demo).rows[0]!.status).toBe('started')
   expect(summary.attempts[0]!.answered).toBe(1)
   expect(JSON.stringify(summary)).not.toMatch(/"answers"|"pairs"|"snapshot"/)
   apply(q,me,{op:'submit',id:q.id,attempt:first.id,version:1,answers:Array(10).fill(0)},time+2)
   apply(q,me,{op:'begin',id:q.id,expected:1},time+3)
-  expect(overview(visible(q,teacher,time+4)).rows[0]!.status).toBe('done')
+  expect(overview(visible(q,teacher,time+4),demo).rows[0]!.status).toBe('done')
   expect(notifications(q).pending[0]!.missing).toHaveLength(4)
   expect(()=>apply(q,teacher,batch,time+4)).toThrow('sudah mengumpulkan')
   expect(q.threads).toBeUndefined()

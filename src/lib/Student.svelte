@@ -9,7 +9,6 @@
   import Sky from './Sky.svelte'
   import Messages from './Messages.svelte'
   import type { MailCommand } from '../../backend/mail'
-  import type { Student } from '../../backend/quiz'
   import { MessageCircle } from 'lucide'
   export let deliver:(cmd:MailCommand)=>Promise<void>
   let messages:Messages
@@ -32,8 +31,9 @@
     {id:'profil',label:'Profilku',icon:UserRound}
   ]
   const animals=['Kucing','Kelinci','Beruang','Katak','Penguin']
-  const key='kalistra:avatar:'+(local?'demo:':'kelas:')+home.name
-  const initial=Number(localStorage.getItem(key)??roster.findIndex(n=>n===home.name))
+  const studentId=home.studentId??home.name
+  const key='kalistra:avatar:'+(local?'demo:':'kelas:')+studentId
+  const initial=Number(localStorage.getItem(key)??(local?roster.findIndex(n=>n===home.name):0))
   let pick=animals[initial]?initial:0
   let tab='Semua',happy=false,cheer=0,selectedSticker=-1,changed=false
   let timer:ReturnType<typeof setTimeout>
@@ -129,8 +129,8 @@
       <p>{progress?.size??q.size} soal · {q.packs.map(n=>'×'+n).join(', ')}</p>
       <p class="lesson-due"><Icon icon={CalendarClock} size={15}/>{closedNow?'Tenggat':'Kirim sebelum'} {dueText(q.dueAt)}</p>
       {#if q.note}<p class="teacher-note"><b>Pesan guru</b> {q.note}</p>{/if}
-      <button class="kid-link ask-teacher" disabled={busy} on:click={()=>messages.open(q,[home.name as Student])}>
-        <Icon icon={MessageCircle} size={16}/>{q.threads?.[home.name as Student]?.messages.length?'Pesan dengan guru':'Hubungi guru'}
+      <button class="kid-link ask-teacher" disabled={busy} on:click={()=>messages.open(q,[studentId])}>
+        <Icon icon={MessageCircle} size={16}/>{q.threads?.[studentId]?.messages.length?'Pesan dengan guru':'Hubungi guru'}
       </button>
       {#if progress && (progress.edition??1)!==(q.edition??1)}<p>Kamu melanjutkan versi {progress.edition??1} dengan {progress.size} soal.</p>{/if}
     </div>
@@ -157,7 +157,7 @@
         {/each}
       </nav>
       <div class="kid-actions">
-        <Messages bind:this={messages} quizzes={all} student={home.name as Student} {busy} {deliver} {begin}/>
+        <Messages bind:this={messages} quizzes={all} student={studentId} {busy} {deliver} {begin}/>
         <button aria-label="Perbarui kuis" class="kid-icon" on:click={refresh} disabled={busy||refreshing}><span class:turning={refreshing}><Icon icon={RefreshCw} size={18}/></span></button>
         <button class="kid-icon" on:click={leave} disabled={busy}><Icon icon={LogOut} size={17}/> Keluar</button>
       </div>

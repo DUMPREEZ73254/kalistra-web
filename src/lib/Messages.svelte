@@ -8,6 +8,8 @@
   import { teacherAlerts, studentAlerts, shortTime } from './monitor'
   import Icon from './Icon.svelte'
 
+  import { directory, type Directory } from './directory'
+  export let group:Directory=directory([])
   export let quizzes:Summary[]
   export let student:Student|undefined=undefined
   export let busy:boolean
@@ -23,13 +25,13 @@
   let draft='', info='', error='', requestId='', intent:'remind'|'followup'|'direct'='direct'
   let entry=0
   let quick=false, sending=false
-  $: staff=student?null:teacherAlerts(quizzes)
+  $: staff=student?null:teacherAlerts(quizzes,group)
   $: child=student?studentAlerts(quizzes,student):null
   $: count=child?.count??staff?.count??0
   $: q=quizzes.find(t=>t.id===id)
   $: row=q&&!batch&&names[0]?studentState(q,names[0]):undefined
   $: unread=row&&(student?(row.unreadMessages||row.unreadNotice):row.unreadReplies)
-  $: title=!id?'Notifikasi':student?'Pesan dengan guru':batch?(intent==='remind'?'Ingatkan siswa':'Tanya kendala'):'Pesan untuk '+names[0]
+  $: title=!id?'Notifikasi':student?'Pesan dengan guru':batch?(intent==='remind'?'Ingatkan siswa':'Tanya kendala'):'Pesan untuk '+group.label(names[0]??'')
   $: if(id && !q && popup?.open)inbox()
   function reset(){
     entry++
@@ -101,7 +103,7 @@
       else await deliver({op:'contact',id:q.id,requestId,text:draft,students:chosen,purpose:intent})
       if(current!==entry)return
       write('')
-      info=student?'Pesanmu sudah terkirim ke guru.':batch?'Pesan terkirim ke '+chosen.length+' siswa.':'Pesan terkirim ke '+chosen[0]+'.'
+      info=student?'Pesanmu sudah terkirim ke guru.':batch?'Pesan terkirim ke '+chosen.length+' siswa.':'Pesan terkirim ke '+group.label(chosen[0]!)+'.'
       await toLatest()
     }catch(e){
       if(current===entry){error=readable(e);await toLatest()}
@@ -151,7 +153,7 @@
         {#each staff.incoming as note (note.q.id+note.row.name)}
           <button class="mail-item fresh" disabled={busy} on:click={()=>open(note.q,[note.row.name])}>
             <span class="mail-tile sea"><Icon icon={MessagesSquare} size={21}/></span>
-            <span class="grow"><span class="mail-caption">Pesan dari {note.row.name}</span><strong>{note.q.title}</strong>
+            <span class="grow"><span class="mail-caption">Pesan dari {group.label(note.row.name)}</span><strong>{note.q.title}</strong>
               <span class="mail-preview">{note.row.lastReply?.text}</span><small>{shortTime(note.row.lastReply!.at)}</small></span>
             <span class="mail-dot"></span><Icon icon={ChevronRight} size={17}/>
           </button>
@@ -161,7 +163,7 @@
             <span class="mail-tile sun"><Icon icon={CalendarClock} size={21}/></span>
             <span class="grow"><span class="mail-caption">{alert.q.status==='closed'?'Kuis ditutup':'Kuis aktif'} · {alert.unanswered.length} perlu dihubungi</span>
               <strong>{alert.q.title}</strong>
-              <span class="mail-preview">{alert.unanswered.map(r=>r.name).join(', ')} belum mengumpulkan.</span>
+              <span class="mail-preview">{alert.unanswered.map(r=>group.label(r.name)).join(', ')} belum mengumpulkan.</span>
               <small>Buka Monitoring</small>
             </span>
             <Icon icon={ChevronRight} size={17}/>
@@ -190,7 +192,7 @@
         <div class="mail-choices">
           {#each names as name}
             <button aria-pressed={chosen.includes(name)} disabled={busy||!!info} on:click={()=>toggle(name)}>
-              {#if chosen.includes(name)}<Icon icon={Check} size={15}/>{/if}{name}
+              {#if chosen.includes(name)}<Icon icon={Check} size={15}/>{/if}{group.label(name)}
             </button>
           {/each}
         </div>
@@ -199,7 +201,7 @@
           {#each row.messages as msg (msg.id)}
             {@const own=msg.from===(student?'student':'teacher')}
             <div class="bubble" class:own>
-              <b>{own?'Kamu':student?'Guru':row.name}</b>
+              <b>{own?'Kamu':student?'Guru':group.label(row.name)}</b>
               <p>{msg.text}</p>
               <small>{shortTime(msg.at)}{#if own} · <Icon icon={msg.readAt?CheckCheck:Check} size={14}/>{msg.readAt?'Dibaca':'Terkirim'}{/if}</small>
             </div>

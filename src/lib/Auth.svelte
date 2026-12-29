@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Eye, EyeOff, ArrowRight, GraduationCap, BookOpen, Play, ArrowLeft, Mail, LockKeyhole } from 'lucide'
+  import { Eye, EyeOff, ArrowRight, GraduationCap, BookOpen, Play, ArrowLeft, Mail, LockKeyhole, UserRound } from 'lucide'
   import { supabase } from './supabase'
   import * as api from './api'
   import { Problem, roster } from '../../backend/quiz'
@@ -10,8 +10,7 @@
   export let localStudent=false
   export let back: ()=>void
   let looking=false
-  let student=!!api.invite()||localStudent||new URLSearchParams(location.search).get('siswa')==='1', register=false, visible=false, busy=false
-  let code=api.invite() || localStorage.getItem('kalistra:invite') || ''
+  let student=!!api.invite()||localStudent||location.hash.startsWith('#/siswa/')||new URLSearchParams(location.search).get('siswa')==='1', register=false, visible=false, busy=false
   let name='',email='',password='',error='',info=''
   function select(pupil:boolean,create=false){
     student=pupil;register=create;visible=false;password='';error='';info=''
@@ -25,7 +24,7 @@
           const found=roster.find(s=>s.toLowerCase()===name.trim().toLowerCase())
           if(!found||found!==password)throw new Problem('Periksa nama dan kata sandi demo.')
           api.chooseDemo(found)
-        }else await api.enter(code,name,password)
+        }else await api.enter(name,password)
       }else{
         if(!supabase)throw new Problem('Akun online belum dikonfigurasi. Gunakan kelas demo.')
         const login={email:email.trim(),password}
@@ -69,7 +68,7 @@
       {/if}
       <div class="label-top">{localStudent?'KELAS DEMO':'RUANG BELAJAR'}</div>
       <h2>{register?'Buat akun guru':student?'Masuk sebagai siswa':'Selamat datang!'}</h2>
-      <p>{register?'Setiap akun guru memiliki kelasnya sendiri.':student?'Pilih namamu dan masukkan kata sandi. Ayo mulai belajar!':'Masuk ke Kalistra untuk mengelola kelasmu.'}</p>
+      <p>{register?'Setiap akun guru memiliki kelasnya sendiri.':student?(localStudent?'Pilih namamu dan masukkan kata sandi. Ayo mulai belajar!':'Ketik username dan kata sandi di kartu dari gurumu.'):'Masuk ke Kalistra untuk mengelola kelasmu.'}</p>
       {#if !localStudent}
         <div class="switch">
           <button disabled={busy} class:chosen={!student} aria-pressed={!student} on:click={()=>select(false)}><Icon icon={GraduationCap}/> Guru</button>
@@ -79,24 +78,30 @@
       <form on:submit|preventDefault={login} on:focusin={e=>looking=e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement} on:focusout={()=>looking=false}>
         {#if student}
           {#if !localStudent}
-            <label>Kode kelas<input required placeholder="Kode dari guru" maxlength="18" spellcheck="false" bind:value={code}/></label>
-          {/if}
+            <label for="username">Username</label>
+            <div class="input-icon"><Icon icon={UserRound} size={19}/>
+              <input id="username" required placeholder="Username dari guru" autocomplete="username" maxlength="32"
+                spellcheck="false" autocapitalize="none" autocorrect="off" bind:value={name}/>
+            </div>
+          {:else}
           <label>Nama siswa
             <select required bind:value={name}>
               <option disabled value="">Pilih nama kamu</option>
               {#each roster as person}<option value={person}>{person}</option>{/each}
             </select>
           </label>
+          {/if}
         {:else}
           <label for="email">Email guru</label>
           <div class="input-icon"><Icon icon={Mail} size={19}/><input id="email" required type="email" autocomplete="username" placeholder="nama@email.com" bind:value={email}/></div>
         {/if}
         <label for="pass">Kata sandi</label>
         <div class="input-icon"><Icon icon={LockKeyhole} size={19}/>
-          <input id="pass" required minlength={register?8:1} type={visible?'text':'password'} placeholder={register?'Minimal 8 karakter':'Masukkan kata sandi'} autocomplete={register?'new-password':'current-password'} bind:value={password}/>
+          <input id="pass" required autocapitalize="none" spellcheck="false" minlength={register?8:1} type={visible?'text':'password'} placeholder={register?'Minimal 8 karakter':'Masukkan kata sandi'} autocomplete={register?'new-password':'current-password'} bind:value={password}/>
           <button type="button" aria-label={visible?'Sembunyikan kata sandi':'Lihat kata sandi'} on:click={()=>visible=!visible}><Icon icon={visible?EyeOff:Eye} size={19}/></button>
         </div>
-        {#if localStudent}<p class="hint">Gunakan nama persis seperti yang dipilih sebagai kata sandi.</p>{/if}
+        {#if localStudent}<p class="hint">Gunakan nama persis seperti yang dipilih sebagai kata sandi.</p>
+        {:else if student}<p class="hint">Lupa kata sandi? Minta bantuan gurumu, ya.</p>{/if}
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         {#if info}<p class="success" role="status">{info}</p>{/if}
         <button disabled={busy} class="btn primary full" type="submit">{busy?'Memeriksa…':register?'Daftar sebagai guru':student?'Masuk ke kelas':'Masuk sebagai guru'} <Icon icon={ArrowRight} size={18}/></button>

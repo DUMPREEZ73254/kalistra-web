@@ -1,19 +1,20 @@
-import { roster, type Summary, type Student } from '../../backend/quiz'
+import type { Directory } from './directory'
+import type { Summary, Student } from '../../backend/quiz'
 import { studentState } from '../../backend/mail'
 export type Talk = (q:Summary,names:Student[],batch?:boolean)=>void
 
-export function overview(q:Summary){
-  const rows=roster.map(name=>studentState(q,name))
+export function overview(q:Summary,group:Directory){
+  const rows=group.members(q).map(name=>studentState(q,name))
   const missing=rows.filter(row=>row.status!=='done')
   const unanswered=missing.filter(row=>!row.contacted)
   const unread=rows.filter(row=>row.unreadReplies)
   return {q,rows,missing,unanswered,unread}
 }
-export function classActivity(quizzes:Summary[]){
-  return quizzes.filter(q=>!q.trashedAt && q.status!=='draft').map(overview)
+export function classActivity(quizzes:Summary[],group:Directory){
+  return quizzes.filter(q=>!q.trashedAt && q.status!=='draft').map(q=>overview(q,group))
 }
-export function teacherAlerts(quizzes:Summary[]){
-  const activities=classActivity(quizzes)
+export function teacherAlerts(quizzes:Summary[],group:Directory){
+  const activities=classActivity(quizzes,group)
   const incoming=activities.flatMap(({q,unread})=>unread.map(row=>({q,row})))
     .sort((a,b)=>b.row.lastReply!.at.localeCompare(a.row.lastReply!.at))
   const pending=activities.filter(a=>a.unanswered.length)

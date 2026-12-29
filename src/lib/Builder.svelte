@@ -1,4 +1,5 @@
 <script lang="ts">
+  export let count:number
   import { CalendarClock, PencilLine, Save, Send, Check, Minus, Plus, UsersRound, LockKeyhole, Info, ChevronDown, Shuffle, Layers, ClipboardPenLine } from 'lucide'
   import { defaultDue, composition, maxSize, packLevel, type Command, type Summary } from '../../backend/quiz'
   import Deadline from './Deadline.svelte'
@@ -53,7 +54,7 @@
   <div><h1>{revising?'Ralat kuis':seed&&!copy?'Edit draf':copy?'Duplikat kuis':'Deploy Kuis'}</h1>
     <p>{revising?'Sesuaikan pengaturan untuk percobaan berikutnya.':'Atur paket perkalian dan bagikan kuis ke seluruh kelas.'}</p>
   </div>
-  <div class="class-pill"><Icon icon={UsersRound} size={17}/> Kelas 3 SD <span>·</span> 5 siswa</div>
+  <div class="class-pill"><Icon icon={UsersRound} size={17}/> Kelas 3 SD <span>·</span> {count} siswa</div>
 </div>
 {#if revising && seed}
   <div class="revision-hint">

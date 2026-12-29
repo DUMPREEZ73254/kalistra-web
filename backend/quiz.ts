@@ -1,14 +1,15 @@
 // Domain kuis murni. Server menjalankan semua aturan untuk kelas daring.
 // Mode demo lokal menggunakan aturan yang sama di peramban.
 import { messageLimit, type Mail, type MailCommand, type Message } from './mail'
-export const roster = ['Estesti', 'Dumpreez', 'Masp', 'Fizh', 'dinda'] as const
-export type Student = typeof roster[number]
+// Names are keys only in the offline demo. Online keys are server-issued UUIDs.
+export const roster:readonly string[] = ['Estesti', 'Dumpreez', 'Masp', 'Fizh', 'dinda'] as const
+export type Student = string
 export type Level = 'Mudah' | 'Sedang' | 'Sulit'
 export type Status = 'draft' | 'active' | 'closed'
 export type Settings = { title: string; packs: number[]; size: number; limit: number; note: string; dueAt?: string }
 export type Pair = [number, number]
 export type Inputs = (number | null)[]
-export type Role = { role: 'teacher' } | { role: 'student'; name: Student }
+export type Role = { role: 'teacher'; students?:readonly Student[] } | { role: 'student'; name: Student; joined?:string }
 export type Mark = {
   id: string; student: Student; number: number; started: string
   submitted: string | null; score: number | null; correct: number | null
@@ -17,7 +18,7 @@ export type Mark = {
 export type Attempt = Mark & { pairs: Pair[]; answers: Inputs; version: number; snapshot?: Settings }
 export type Quiz = Settings & Mail & {
   id: string; status: Status; created: string; attempts: Attempt[]
-  edition?: number; correctedAt?: string; trashedAt?: string
+  closedAt?: string; edition?: number; correctedAt?: string; trashedAt?: string
 }
 export type Summary = Omit<Quiz, 'attempts'> & { attempts: Mark[]; expired?: boolean; manualClosed?:boolean }
 export type Review = Mark & { title: string; rows: { a: number; b: number; answer: number; key: number }[] }
@@ -136,7 +137,14 @@ export function newQuiz(cmd:Extract<Command,{op:'create'}>,who:Role,now=Date.now
     ...(cmd.publish?{notice:{kind:'new' as const,at:new Date(now).toISOString()}}:{}),
     created:new Date(now).toISOString(), attempts:[]}
 }
-export const listed=(q:Quiz,who:Role)=>who.role==='teacher'||(!q.trashedAt&&q.status!=='draft')
+// New pupils join open quizzes, without overdue work from before enrolment.
+export function assigned(q:Quiz|Summary,id:string,joined?:string){
+  if(!joined || q.status==='draft' || q.attempts.some(a=>a.student===id) || q.threads?.[id])return true
+  const manual=q.status==='closed' && (!('manualClosed' in q) || q.manualClosed!==false)
+  const end=manual?q.closedAt??q.created:dueOf(q)
+  return !end || Date.parse(end)>Date.parse(joined)
+}
+export const listed=(q:Quiz,who:Role)=>who.role==='teacher'||(!q.trashedAt&&q.status!=='draft'&&assigned(q,who.name,who.joined))
 
 export function visible(q:Quiz,who:Role,now=Date.now()):Summary {
   need(listed(q,who),'Kuis tidak ditemukan.',404)
@@ -160,8 +168,9 @@ export function review(q:Quiz,who:Role,id:string):Review {
 function mail(q:Quiz,who:Role,cmd:MailCommand,now:number){
   need(q.status!=='draft','Bagikan kuis terlebih dahulu.',409)
   const at=new Date(now).toISOString()
+  const recipients=who.role==='teacher'?(who.students??roster):[who.name]
   if(cmd.op==='read'){
-    need(roster.includes(cmd.student) && (who.role==='teacher'||cmd.student===who.name),'Kotak pesan tidak tersedia.',403)
+    need(recipients.includes(cmd.student),'Kotak pesan tidak tersedia.',403)
     const thread=q.threads?.[cmd.student]
     if(cmd.through){
       const index=thread?.messages.findIndex(m=>m.id===cmd.through)??-1
@@ -182,8 +191,8 @@ function mail(q:Quiz,who:Role,cmd:MailCommand,now:number){
   if(cmd.op==='contact'){
     need(who.role==='teacher','Hanya guru yang dapat mengirim pengingat.',403)
     const names=cmd.students
-    need(Array.isArray(names) && names.length>0 && names.length<=roster.length &&
-      names.every(n=>roster.includes(n)) && new Set(names).size===names.length,'Penerima tidak valid.')
+    need(Array.isArray(names) && names.length>0 && names.length<=recipients.length &&
+      names.every(n=>recipients.includes(n)) && new Set(names).size===names.length,'Penerima tidak valid.')
     need(['direct','remind','followup'].includes(cmd.purpose),'Pilih jenis pesan.')
     if(cmd.purpose==='direct')need(names.length===1,'Pilih satu penerima.')
     targets=names
@@ -217,7 +226,7 @@ function mail(q:Quiz,who:Role,cmd:MailCommand,now:number){
   for(const n of targets){
     const thread=q.threads[n]??={messages:[]}
     const message:Message={id:cmd.requestId,from:who.role,at,text}
-    // Bound the history in this five-seat prototype. Never remove an unread message.
+    // Bound each individual thread. Never remove an unread message.
     if(thread.messages.length>=40){
       const i=thread.messages.findIndex(m=>m.readAt)
       if(i>=0)thread.messages.splice(i,1)
@@ -228,6 +237,7 @@ function mail(q:Quiz,who:Role,cmd:MailCommand,now:number){
 
 export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=Date.now()):Result {
   need(cmd.id===q.id,'Kuis tidak ditemukan.',404)
+  if(who.role==='student')need(assigned(q,who.name,who.joined),'Kuis tidak tersedia.',404)
   if(q.trashedAt)need(who.role==='teacher'&&cmd.op==='restore','Kuis tidak tersedia. Muat ulang daftar kuis.',409)
   if(cmd.op==='read'||cmd.op==='contact'||cmd.op==='reply'){
     mail(q,who,cmd,now)
@@ -242,6 +252,7 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
         need(Date.parse(next)>Date.parse(before),'Pilih waktu setelah tenggat sebelumnya.')
         q.dueAt=next
         q.status='active'
+        delete q.closedAt
         q.notice={kind:'reopened',at:new Date(now).toISOString()}
         break
       }
@@ -287,12 +298,13 @@ export function apply(q: Quiz, who:Role, cmd:Exclude<Command,{op:'create'}>,now=
         guardDeadline(q,now)
         need(q.status==='closed','Kuis belum ditutup.',409)
         q.status='active'
+        delete q.closedAt
         q.notice={kind:'reopened',at:new Date(now).toISOString()}
         break
       case 'close':
         guardDeadline(q,now)
         need(q.status==='active','Kuis tidak aktif.',409)
-        q.status='closed'; break
+        q.status='closed'; q.closedAt=new Date(now).toISOString(); break
       default: throw new Problem('Guru tidak bisa mengerjakan kuis siswa.',403)
     }
     return {quiz:visible(q,who,now)}

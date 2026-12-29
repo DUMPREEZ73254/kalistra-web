@@ -35,7 +35,7 @@ export function teacherPage(hash:string,quizzes:Summary[]){
   return {page,filter,copy,selected,detail,seed}
 }
 type Crumb={text:string;href?:string}
-export function breadcrumbs(page:string,filter:Filter,seed:Summary|null,copy:boolean,quiz:Summary|undefined,detail:string){
+export function breadcrumbs(page:string,filter:Filter,seed:Summary|null,copy:boolean,quiz:Summary|undefined,detail:string,label:(id:string)=>string){
   const links:Crumb[]=[{text:'Kelas 3 SD',href:'#/dashboard'}]
   if(page==='dashboard')links.push({text:'Dashboard'})
   if(page==='students')links.push({text:'Siswa'})
@@ -54,7 +54,7 @@ export function breadcrumbs(page:string,filter:Filter,seed:Summary|null,copy:boo
     if(quiz){
       const attempt=quiz.attempts.find(a=>a.id===detail)
       links.push({text:quiz.title,href:attempt?resultsPath(quiz.id):undefined})
-      if(attempt)links.push({text:attempt.student+' · Ke-'+attempt.number})
+      if(attempt)links.push({text:label(attempt.student)+' · Ke-'+attempt.number})
     }
   }
   return links

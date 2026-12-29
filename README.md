@@ -2,26 +2,26 @@
 
 Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di Bun, Supabase Auth dan PostgreSQL.
 
-- [Kelas online](https://kalistra-web.onrender.com/) menggunakan akun guru dan tautan kelas. Guru baru perlu memverifikasi email jika diminta.
+- [Kelas online](https://kalistra-web.onrender.com/) menggunakan email untuk guru dan username untuk siswa. Guru baru perlu memverifikasi email jika diminta.
 - [Demo lokal](https://kalistra-web.onrender.com/?demo=1) memakai penyimpanan browser yang sama untuk bermain peran sebagai guru dan siswa. Gunakan satu browser dan profil yang sama. Data ini tidak tersinkron ke kelas online.
 
 ## Mencoba dari awal
 
 1. Dari **Dashboard**, pilih **+ Buat kuis** atau buka **Deploy Kuis**. Beri nama, pilih paket, jumlah soal, satu atau dua kesempatan serta tanggal dan jam tutup dalam WIB. Catatan bisa dikosongkan. Simpan draf untuk dilanjutkan, atau terbitkan ke semua siswa.
-2. Di kelas online, buka **Siswa** dan bagikan tautan kelas secara pribadi. Bukalah tautan di perangkat atau profil browser siswa. Di demo gunakan **Coba jadi siswa**.
-3. Pilih salah satu dari lima nama contoh, yaitu Estesti, Dumpreez, Masp, Fizh dan dinda. Sandi prototipe sama persis dengan nama, termasuk huruf besar dan kecil. Pilih **Mulai kuis** dan isi jawaban. **Simpan & keluar** akan mempertahankan percobaan yang sama.
+2. Di kelas online, buka **Siswa → Tambah siswa**. Isi nama dan nomor absen lalu pilih **Buat akun**. Cetak kartu atau salin dan serahkan secara pribadi kepada siswa. Kata sandi hanya tampil saat dibuat atau direset.
+3. Buka [halaman siswa](https://kalistra-web.onrender.com/?siswa=1) di perangkat atau profil browser lain. Masukkan username dan kata sandi dari kartu. Khusus demo lokal, pilih **Coba jadi siswa** lalu gunakan salah satu nama contoh sebagai sandi. Pilih **Mulai kuis** dan isi jawaban. **Simpan & keluar** akan mempertahankan percobaan yang sama.
 4. Sesudah semua soal terjawab, pilih **Kumpulkan** lalu konfirmasi. Siswa mendapat nilai, jumlah jawaban benar dan nilai terbaiknya.
 5. Di demo pilih **Kembali ke guru**. Guru membuka **Hasil Kuis** dan memilih salah satu nilai untuk melihat soal, jawaban siswa dan kunci dari percobaan itu. Tombol perbarui ada di bagian atas. CSV berisi nilai setiap percobaan dan nilai terbaik.
 6. Gunakan **Kuis Saya** untuk mengubah draf, menduplikasi, menutup, atau membuka kembali kuis. Penutupan menjeda akses siswa dan tetap menyimpan hasil.
 
 ## Ruang siswa
 
-[Kelas demo siswa](https://kalistra-web.onrender.com/?demo=siswa) langsung menampilkan pilihan nama. Gunakan profil browser yang sama dengan demo guru supaya daftar kuis dan nilai tersedia. Untuk kelas online, buka tautan kelas dari guru atau [login siswa](https://kalistra-web.onrender.com/?siswa=1) lalu masukkan kode kelas.
+[Kelas demo siswa](https://kalistra-web.onrender.com/?demo=siswa) langsung menampilkan pilihan nama. Gunakan profil browser yang sama dengan demo guru supaya daftar kuis dan nilai tersedia. Untuk kelas online, buka [login siswa](https://kalistra-web.onrender.com/?siswa=1) lalu gunakan kartu dari guru. Siswa tidak perlu email atau kode kelas.
 
 - **Beranda** menampilkan kuis yang masih bisa dikerjakan, tenggat terdekat, ringkasan profil dan stiker. Ketuk maskot untuk mendapat semangat.
 - **Kuis Saya** menampilkan semua kuis yang diterbitkan. Saringan memisahkan kuis yang bisa dikerjakan, sudah dikirim atau ditutup. Satu kuis dapat memenuhi beberapa kategori jika masih ada kesempatan.
 - **Nilai Saya** menampilkan nilai tiap percobaan, jumlah benar, rata-rata dan nilai terbaik. Hasil hanya mencakup kuis siswa tersebut.
-- **Profilku** menyediakan lima karakter. Pilihan ini disimpan di browser per nama dan mode. Stiker dihitung dari hasil yang sudah dikirim.
+- **Profilku** menyediakan lima karakter. Pilihan ini disimpan di browser per identitas dan mode. Stiker dihitung dari hasil yang sudah dikirim.
 
 ## Monitoring dan notifikasi
 
@@ -58,9 +58,16 @@ Saat mencapai tenggat, siswa tidak bisa memulai, melanjutkan, menyimpan, mengula
 
 ## Batas prototipe
 
-Kode kelas online dibutuhkan untuk masuk sebagai siswa. Sandi nama hanya cocok untuk data contoh. Semua pemegang kode dapat memilih salah satu dari lima identitas tersebut. Gunakan autentikasi individu sebelum melibatkan siswa sungguhan. Pada demo lokal isi browser bisa diperiksa oleh pengguna perangkat, sehingga hanya gunakan untuk memperagakan alur.
+Guru masuk lewat Supabase Auth. Server memeriksa identitas dan kepemilikan kelas untuk setiap tindakan. Lima akun contoh hanya berlaku di demo lokal. Gunakan data fiktif untuk demonstrasi.
 
-Pada kelas online API memeriksa identitas guru dari Supabase Auth dan membatasi akses per kelas. Sesi siswa berupa token acak selama 12 jam. Basis data hanya menyimpan hash token. API online membuat soal saat siswa memulai, menghitung nilai, dan membuka rincian hanya kepada guru pemilik kelas setelah percobaan dikumpulkan. Perubahan memakai pemeriksaan revisi untuk mencegah penulisan bersamaan menimpa hasil. Kuis baru tidak bergantung pada tabel questions. Tabel lama tetap tersimpan. Endpoint Bank Soal lama sudah dihentikan.
+- **Buat akun** membuat username dari nama pertama dan nomor absen, misalnya `rani01`. Jika sudah dipakai, sistem menambahkan angka. Nomor absen unik dalam satu kelas. Nama tampilan boleh sama.
+- **Edit** memperbarui nama atau absen. Username tetap agar kartu yang dibagikan masih berlaku. Kuis, nilai, profil dan pesan menggunakan ID siswa yang tetap.
+- **Reset sandi** membuat sandi baru dan mengganti kunci sesi. Sandi dan sesi lama langsung ditolak pada permintaan berikutnya. Sandi yang ditampilkan sekali berlaku sampai direset. Sandi disimpan sebagai hash Argon2id. Jaga kerahasiaan cetakan dan salinan clipboard.
+- **Hapus akun** menonaktifkan akses, membuang hash sandi dan kunci sesi, serta membebaskan nomor absen. Identitas lama tetap di basis data untuk riwayat. Hasil Kuis memuat arsip nilai dan percakapan. Akun baru tidak mewarisi riwayat akun lama.
+- **Masuk siswa** memeriksa sandi di server lalu membuat JWT selama 12 jam di tab tersebut. Server memeriksa hash token yang masih aktif dan tanda tangan JWT. Keluar mencabut sesi itu di server saat terhubung. Pembatas percobaan masuk berlaku per proses API. Untuk banyak instans, gunakan pembatas bersama.
+- Siswa baru menerima kuis yang masih terbuka. Kuis yang sudah ditutup sebelum ia bergabung tidak dihitung sebagai tunggakan. Jika kuis dibuka lagi, siswa aktif bisa mengerjakannya.
+
+API online membuat soal saat siswa memulai, menghitung nilai, dan membuka rincian hanya kepada guru pemilik kelas setelah percobaan dikumpulkan. Perubahan memakai pemeriksaan revisi untuk mencegah penulisan bersamaan menimpa hasil. Kuis baru tidak bergantung pada tabel questions. Tabel lama tetap tersimpan. Endpoint Bank Soal lama sudah dihentikan.
 
 ## Pengembangan
 
@@ -73,7 +80,7 @@ bun run dev
 
 Demo bisa dipakai tanpa variabel lingkungan. Untuk kelas online lokal, buat berkas .env di akar berisi VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY dan VITE_API_URL=http://localhost:3000. Gunakan alamat http://localhost:5173. Di backend/.env atur SUPABASE_URL dan SUPABASE_SECRET_KEY. Kunci rahasia hanya berada di backend. Jangan unggah kedua berkas konfigurasi itu ke Git.
 
-Untuk **proyek Supabase baru**, jalankan migrasi di folder supabase/migrations satu kali. Tabel LMS memakai RLS dan akses server. Proyek Kalistra yang sudah terpasang tidak perlu mengulang migrasi.
+Untuk **proyek Supabase baru**, jalankan semua migrasi di folder supabase/migrations berurutan satu kali. Tabel LMS memakai RLS dan akses server. Proyek Kalistra yang sudah terpasang tidak perlu mengulang migrasi.
 
 ~~~sh
 cd backend

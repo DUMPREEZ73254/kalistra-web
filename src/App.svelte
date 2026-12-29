@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { LayoutDashboard, Send, Layers, ChartColumn, UsersRound, LogOut, ArrowRightLeft, ChevronRight, GraduationCap, RefreshCw, Check, X, School, Copy } from 'lucide'
-  import { atTime, roster, best, type Command, type Attempt, type Result, type Summary } from '../backend/quiz'
+  import { LayoutDashboard, Send, Layers, ChartColumn, UsersRound, LogOut, ArrowRightLeft, ChevronRight, RefreshCw, Check, X, School, Copy } from 'lucide'
+  import { atTime, type Command, type Attempt, type Result, type Summary } from '../backend/quiz'
   import * as api from './lib/api'
   import Auth from './lib/Auth.svelte'
+  import Students from './lib/Students.svelte'
+  import { directory, type AccountChange } from './lib/directory'
   import Brand from './lib/Brand.svelte'
   import Icon from './lib/Icon.svelte'
   import Builder from './lib/Builder.svelte'
@@ -43,9 +45,27 @@
   $: availableWithTrash=view?.quizzes??[]
   $: available=availableWithTrash.filter(q=>!q.trashedAt)
   $: current=view?.quizzes.find(q=>q.id===selected)
-  $: crumbs=breadcrumbs(page,filter,seed,copy,page==='results'||page==='monitor'?current:undefined,detail)
-  $: unread=teacher?teacherAlerts(available).incoming.length:0
-  $: link=home?.code?window.location.origin+'/#kelas='+home.code:''
+  $: group=directory(home?.students??[],local)
+  $: crumbs=breadcrumbs(page,filter,seed,copy,page==='results'||page==='monitor'?current:undefined,detail,group.label)
+  $: unread=teacher?teacherAlerts(available,group).incoming.length:0
+  const link=window.location.origin+'/?siswa=1'
+  async function changeAccount(change:AccountChange){
+    if(busy||!home||!teacher||local)throw new Error('busy')
+    busy=true
+    const prior=version
+    try{
+      const result=await api.updateStudent(change)
+      if(!home||version!==prior)throw new Error('session')
+      version++
+      const id='removed' in result?result.removed:result.student.id
+      const entries=(home.students??[]).filter(s=>s.id!==id)
+      if('student' in result)entries.push(result.student)
+      home={...home,students:entries.sort((a,b)=>a.attendance_no-b.attendance_no)}
+      if(change.op==='edit')notify('Data siswa diperbarui.')
+      if(change.op==='remove')notify('Akun siswa dihapus dari kelas. Hasil kuis tetap tersimpan.')
+      return result
+    }finally{busy=false}
+  }
   function notify(message:string,undoId=''){
     undo=undoId
     clearTimeout(timer);notice=message;timer=setTimeout(()=>notice='',undoId?9000:4800)
@@ -113,7 +133,12 @@
   async function leave(){
     if(busy)return
     busy=true
-    try{await api.logout()}finally{busy=false;version++;home=null;localStudent=false;history.replaceState(null,'',location.pathname);route('build')}
+    const studentLogin=home?.role==='student' && !local
+    try{await api.logout()}finally{
+      busy=false;version++;home=null;localStudent=false
+      history.replaceState(null,'',location.pathname+(studentLogin?'?siswa=1':''))
+      route('build')
+    }
   }
   async function refresh(){
     if(!home||busy||refreshing||localStudent)return
@@ -168,7 +193,7 @@
       if(cmd.op==='begin' && res.attempt){
         route('list',cmd.id);playing=res.attempt
       }else if(cmd.op==='create'||cmd.op==='edit'){
-        navigate('#/kuis',page==='build');selected=res.quiz.id;notify(cmd.publish?'Kuis sudah dibagikan ke 5 siswa.':'Draf kuis tersimpan.')
+        navigate('#/kuis',page==='build');selected=res.quiz.id;notify(cmd.publish?'Kuis aktif. '+(group.ids.length?'Dibagikan ke '+group.ids.length+' siswa.':'Tambahkan siswa di menu Siswa.'):'Draf kuis tersimpan.')
       }else if(cmd.op==='revise'){
         navigate('#/kuis',true);selected=res.quiz.id;notify('Ralat tersimpan. Percobaan yang sudah dimulai tetap memakai versi awalnya.')
       }else if(cmd.op==='extend'){
@@ -191,8 +216,8 @@
     else {api.chooseDemo();history.replaceState(null,'',location.pathname);void ready()}
   }
   async function share(){
-    try{await navigator.clipboard.writeText(link);notify('Tautan kelas disalin.')}
-    catch{navigate('#/siswa');notify('Pilih tautan, lalu salin secara manual.')}
+    try{await navigator.clipboard.writeText(link);notify('Tautan masuk siswa disalin.')}
+    catch{navigate('#/siswa');notify('Buka tautan masuk siswa untuk menyalin alamatnya.')}
   }
 </script>
 
@@ -224,7 +249,7 @@
   </div>{/if}
   <Auth {ready} {localStudent} back={()=>localStudent=false}/>
 {:else if playing && current}
-  <Work {now} quiz={{...current,...playing.snapshot,limit:current.limit,dueAt:current.dueAt}} attempt={playing} finish={(result)=>{
+  <Work name={home.name} {now} quiz={{...current,...playing.snapshot,limit:current.limit,dueAt:current.dueAt}} attempt={playing} finish={(result)=>{
     if(result)adopt(result)
     navigate('#/siswa/kuis',true)
     if(!result)void refresh()
@@ -252,10 +277,10 @@
             <small>Data hanya tersimpan di browser ini.</small>
             <button class="text-btn" disabled={busy} on:click={demoSwitch}><Icon icon={ArrowRightLeft} size={16}/>{teacher?'Coba jadi siswa':'Kembali ke guru'}</button>
           </div>
-        {:else if teacher && home.code}
-          <div class="demo-box"><small>Kode kelas</small>
-            <strong>{api.prettyCode(home.code)}</strong>
-            <button class="text-btn" on:click={share}><Icon icon={Copy} size={15}/>Salin tautan kelas</button>
+        {:else if teacher}
+          <div class="demo-box"><strong>Kelas 3 SD</strong>
+            <small>{group.ids.length} siswa terdaftar</small>
+            <button class="text-btn" on:click={share}><Icon icon={Copy} size={15}/>Salin tautan siswa</button>
           </div>
         {/if}
         <button class="logout" disabled={busy} on:click={leave}><Icon icon={LogOut} size={18}/> Keluar</button>
@@ -266,7 +291,7 @@
         <div class="desktop-crumbs">{@render trail()}</div>
         <div class="mobile"><Brand/></div>
         <div class="tools">
-          <Messages bind:this={messages} quizzes={available} {busy} {deliver}/>
+          <Messages {group} bind:this={messages} quizzes={available} {busy} {deliver}/>
           {#if page!=='build'}<button class="square" disabled={refreshing||busy} title="Perbarui data" aria-label="Perbarui data" on:click={refresh}><span class:turning={refreshing}><Icon icon={RefreshCw} size={17}/></span></button>{/if}
           <div class="profile"><div class="avatar">{home.name.slice(0,1).toUpperCase()}</div>
             <div><strong>{home.name}</strong><small>{teacher?'Guru':'Siswa'}{local?' · Demo':''}</small></div>
@@ -282,39 +307,17 @@
         {#if notice}<div class="toast" role="status"><Icon icon={Check} size={18}/>{notice}{#if undo}<button class="undo" disabled={busy} on:click={()=>send({op:'restore',id:undo})}>Urungkan</button>{/if}<button aria-label="Tutup" on:click={()=>notice=''}><Icon icon={X} size={16}/></button></div>{/if}
         {#if error}<div class="error" role="alert">{error} <button class="text-btn" on:click={refresh}>Muat ulang</button></div>{/if}
         {#if teacher && page==='dashboard'}
-          <Dashboard name={home.name} quizzes={available}/>
+          <Dashboard {group} name={home.name} quizzes={available}/>
         {:else if teacher && page==='monitor'}
-          {#key path}<Monitor quizzes={available} initial={selected} {busy} talk={(q,names,batch)=>messages.open(q,names,batch)}/>{/key}
+          {#key path}<Monitor {group} quizzes={available} initial={selected} {busy} talk={(q,names,batch)=>messages.open(q,names,batch)}/>{/key}
         {:else if teacher && page==='build'}
-          {#key path}<Builder {now} {seed} {copy} {send} {busy}/>{/key}
+          {#key path}<Builder count={group.ids.length} {now} {seed} {copy} {send} {busy}/>{/key}
         {:else if teacher && page==='results'}
-          {#key path}<Reports quizzes={available} initial={selected} {detail} create={()=>builder()}/>{/key}
+          {#key path}<Reports {group} quizzes={available} initial={selected} {detail} create={()=>builder()}/>{/key}
         {:else if teacher && page==='students'}
-          <div class="page-title"><div><h1>Siswa</h1><p>Perkembangan lima siswa di kelas perkalian.</p></div></div>
-          <section class="panel segment">
-            <h2><Icon icon={GraduationCap}/> Kelas 3 SD</h2>
-            {#if local}
-              <p>Pilih “Coba jadi siswa” untuk mengerjakan kuis di browser ini. Kata sandi setiap siswa sama dengan namanya, termasuk huruf besar dan kecil.</p>
-              <button class="btn primary" on:click={demoSwitch}>Coba jadi siswa</button>
-            {:else if home.code}
-              <p>Bagikan tautan ini secara pribadi. Kode kelas <strong>{api.prettyCode(home.code)}</strong> otomatis terisi saat tautan dibuka.</p>
-              <div class="share"><input aria-label="Tautan kelas" readonly value={link} on:focus={e=>e.currentTarget.select()}/><button class="btn primary" on:click={share}><Icon icon={Copy} size={16}/>Salin tautan</button></div>
-              <p class="hint">Lima akun ini khusus prototipe. Sandi sama persis dengan nama. Siapa pun yang punya kode bisa memilih nama lain. Gunakan data contoh saja.</p>
-            {/if}
-          </section>
-          <section class="panel segment">
-            <div class="spread"><h2>Daftar siswa</h2><span class="tag neutral">5 siswa</span></div>
-            {#each roster as person,i}
-              {@const values=available.map(q=>best(q.attempts.filter(a=>a.student===person))).filter((n):n is number=>n!==null)}
-              <div class="learner">
-                <div class={'avatar tint'+i}>{person[0]?.toUpperCase()}</div>
-                <div class="grow"><strong>{person}</strong><small>{values.length} kuis dikumpulkan</small></div>
-                <div class="right"><strong>{values.length?Math.round(values.reduce((s,n)=>s+n,0)/values.length):'—'}</strong><small>Rata-rata</small></div>
-              </div>
-            {/each}
-          </section>
+          <Students accounts={home.students??[]} quizzes={available} {local} {busy} {demoSwitch} {link} {share} change={changeAccount}/>
         {:else}
-          <Collection quizzes={availableWithTrash} {now} {filter} {busy} {send} {builder} highlight={selected} results={(id)=>navigate(resultsPath(id))}/>
+          <Collection {group} quizzes={availableWithTrash} {now} {filter} {busy} {send} {builder} highlight={selected} results={(id)=>navigate(resultsPath(id))}/>
         {/if}
       </main>
     </div>

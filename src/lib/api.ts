@@ -3,7 +3,8 @@ import { newQuiz, apply, review, visible, listed, need, Problem, roster } from '
 import { minuteWIB } from '../../backend/quiz'
 import type { Command, Result, Role, Student, Quiz, Summary, Review } from '../../backend/quiz'
 
-export type Home = { serverNow?:number; role:'teacher'|'student'; name:string; code?:string; quizzes:Summary[] }
+import type { Account, AccountChange, ChangeResult } from './directory'
+export type Home = { serverNow?:number; role:'teacher'|'student'; name:string; studentId?:string; students?:Account[]; quizzes:Summary[] }
 const api = (import.meta.env.VITE_API_URL || 'https://kalistra-api.onrender.com').replace(/\/$/,'') + '/api/lms'
 const box='kalistra:local:v1'
 const key='kalistra:mode'
@@ -40,21 +41,29 @@ async function request<T>(path:string,body?:object,withLogin=true):Promise<T>{
   }catch { throw new Problem('Server belum terhubung. Periksa internet lalu coba lagi.',503) }
   const data=await r.json().catch(()=>null)
   if(!r.ok||!data){
-    if(r.status===401&&withLogin)window.dispatchEvent(new Event('lms-expired'))
+    if(r.status===401 && withLogin){
+      if(mode()==='student')sessionStorage.removeItem(studentKey)
+      window.dispatchEvent(new Event('lms-expired'))
+    }
     throw new Problem(data?.message||'Layanan belum siap. Coba lagi sebentar.',r.status)
   }
   return data
 }
-export async function enter(code:string,name:string,password:string){
-  const result=await request<{token:string}>('/join',{code,name,password},false)
+export async function enter(username:string,password:string){
+  const result=await request<{token:string}>('/join',{username:username.trim(),password},false)
   sessionStorage.setItem(key,'student')
   sessionStorage.setItem(studentKey,result.token)
-  localStorage.setItem('kalistra:invite',code.replace(/[\s-]/g,'').toUpperCase())
+  localStorage.removeItem('kalistra:invite')
+}
+export async function updateStudent(change:AccountChange){
+  need(!demo() && mode()!=='student','Masuk sebagai guru untuk mengelola akun siswa.',403)
+  return request<ChangeResult>('/students',change)
 }
 export async function restore(){
   if(invite())return false
   if(new URLSearchParams(location.search).get('demo')==='1')chooseDemo()
-  if(demo()||mode()==='student')return true
+  if(mode()==='student')return !!sessionStorage.getItem(studentKey)
+  if(demo())return true
   return Boolean((await supabase?.auth.getSession())?.data.session)
 }
 export function teacher(){
@@ -113,7 +122,6 @@ export function readable(error:unknown){
   return 'Ada kendala saat menyimpan perubahan. Silakan coba kembali.'
 }
 export const dateText=(v:string)=>new Date(v).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'})
-export const prettyCode=(code:string)=>code.match(/.{1,4}/g)?.join('-')||code
 export const statusText={draft:'Draf',active:'Aktif',closed:'Ditutup'}
 
 export function dueText(dueAt?:string){

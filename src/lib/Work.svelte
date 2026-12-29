@@ -5,6 +5,7 @@
   import { command, readable, remaining, dueText, clock } from './api'
   import Icon from './Icon.svelte'
   import Brand from './Brand.svelte'
+  export let name:string
   export let quiz:Summary
   export let attempt:Attempt
   export let now:number
@@ -91,7 +92,7 @@
   }
 </script>
 <div class="work-area kid-work">
-  <header class="topbar"><Brand/><span class="class-pill">{attempt.student} · Ke-{attempt.number} dari {quiz.limit}</span></header>
+  <header class="topbar"><Brand/><span class="class-pill"><span class="work-name">{name}</span> · Ke-{attempt.number} dari {quiz.limit}</span></header>
   {#if outcome && mark}
     <section class="panel finish">
       <Icon icon={CircleCheck} size={44}/><h1>Kuis terkumpul!</h1><p>{quiz.title}</p>
@@ -172,3 +173,7 @@
     </main>
   {/if}
 </div>
+
+<style>
+  .work-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:clamp(50px,20vw,260px)}
+</style>
