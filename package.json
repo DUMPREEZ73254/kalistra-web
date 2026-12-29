@@ -23,6 +23,7 @@
     "@fontsource-variable/nunito": "6.0.1",
     "@fontsource-variable/plus-jakarta-sans": "6.0.1",
     "@supabase/supabase-js": "^2.120.0",
-    "lucide": "1.8.0"
+    "lucide": "1.8.0",
+    "uqr": "0.1.3"
   }
 }

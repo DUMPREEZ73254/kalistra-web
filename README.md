@@ -8,8 +8,8 @@ Ruang kuis perkalian kelas 3 SD. Frontend Svelte dan TypeScript, API Elysia di B
 ## Mencoba dari awal
 
 1. Dari **Dashboard**, pilih **+ Buat kuis** atau buka **Deploy Kuis**. Beri nama, pilih paket, jumlah soal, satu atau dua kesempatan serta tanggal dan jam tutup dalam WIB. Catatan bisa dikosongkan. Simpan draf untuk dilanjutkan, atau terbitkan ke semua siswa.
-2. Di kelas online, buka **Siswa → Tambah siswa**. Isi nama dan nomor absen lalu pilih **Buat akun**. Cetak kartu atau salin dan serahkan secara pribadi kepada siswa. Kata sandi hanya tampil saat dibuat atau direset.
-3. Buka [halaman siswa](https://kalistra-web.onrender.com/?siswa=1) di perangkat atau profil browser lain. Masukkan username dan kata sandi dari kartu. Khusus demo lokal, pilih **Coba jadi siswa** lalu gunakan salah satu nama contoh sebagai sandi. Pilih **Mulai kuis** dan isi jawaban. **Simpan & keluar** akan mempertahankan percobaan yang sama.
+2. Di kelas online, buka **Siswa → Tambah siswa**. Isi nama dan nomor absen lalu pilih **Buat akun**. Unduh kartu dan serahkan sandinya secara terpisah. Kata sandi hanya tampil saat dibuat atau direset.
+3. Buka [halaman siswa](https://kalistra-web.onrender.com/?siswa=1) di perangkat atau profil browser lain. Masukkan username di kartu dan kata sandi dari guru. Khusus demo lokal, pilih **Coba jadi siswa** lalu gunakan salah satu nama contoh sebagai sandi. Pilih **Mulai kuis** dan isi jawaban. **Simpan & keluar** akan mempertahankan percobaan yang sama.
 4. Sesudah semua soal terjawab, pilih **Kumpulkan** lalu konfirmasi. Siswa mendapat nilai, jumlah jawaban benar dan nilai terbaiknya.
 5. Di demo pilih **Kembali ke guru**. Guru membuka **Hasil Kuis** dan memilih salah satu nilai untuk melihat soal, jawaban siswa dan kunci dari percobaan itu. Tombol perbarui ada di bagian atas. CSV berisi nilai setiap percobaan dan nilai terbaik.
 6. Gunakan **Kuis Saya** untuk mengubah draf, menduplikasi, menutup, atau membuka kembali kuis. Penutupan menjeda akses siswa dan tetap menyimpan hasil.
@@ -63,6 +63,14 @@ Saat tenggat tercapai, server mengunci pengerjaan. Jawaban yang belum dikirim te
 - Setiap percobaan baru diacak. Melanjutkan percobaan yang belum terkumpul mempertahankan soal yang sama. Nilai adalah persentase benar dibulatkan ke bilangan bulat terdekat. Rata-rata kelas memakai nilai terbaik siswa yang sudah mengumpulkan. Pengumpulan tepat waktu bernilai maksimal 100. Untuk susulan, server membatasi nilai akhir dengan `Math.min(nilaiAsli, 80)`. Nilai asli 100 menjadi 80 dan nilai 70 tetap 70.
 - Kemudahan paket merupakan aturan prototipe yang bisa dievaluasi bersama guru. Mudah meliputi ×1, ×2, ×5 dan ×10. Sedang meliputi ×3, ×4 dan ×6. Sulit meliputi ×7, ×8 dan ×9. Tanpa soal sulit, label sedang dipakai saat jumlah soal sedang lebih besar daripada mudah. Jika ada soal sulit, label sedang berlaku saat setidaknya separuh soal mudah. Selain itu labelnya sulit.
 
+## Kartu masuk siswa
+
+- Guru bisa memilih **Siswa → Kartu** pada baris siswa mana pun, termasuk akun lama. **Unduh PNG** menyimpan gambar berukuran 1680 × 1080 piksel di perangkat guru. **Bagikan** membuka pilihan aplikasi jika perangkat dapat membagikan file. Jika tidak, unduh lalu lampirkan gambar lewat pesan pribadi.
+- Gambar dibuat di peramban. Kartu memuat nama, kelas, nomor absen, username dan QR yang hanya membuka halaman masuk siswa. Siswa masih harus mengetik sandi. Bagikan satu per satu kepada siswa atau orang tuanya dan hindari grup kelas.
+- Setelah **Buat akun** atau **Reset sandi**, bagian terpisah menampilkan sandi satu kali. **Salin sandi** hanya menyalin sandi. **Cetak dengan sandi** menambahkan slip pribadi yang bisa dipotong dan diserahkan langsung. **Cetak kartu** dan file PNG selalu tanpa sandi. Jika ada orang lain yang mengetahui sandi, segera reset.
+- Lima maskot diundi per kelompok lima siswa berdasarkan urutan pendaftaran dan ID acak. Pembagian dihitung dari seluruh siswa aktif, terlepas dari pencarian. Mengedit nama, mengubah absen, mereset sandi atau menambah siswa berikutnya tidak mengacak ulang kartu yang ada. Setelah siswa dihapus, maskot pada unduhan berikutnya bisa berubah agar pembagiannya tetap merata. Maskot kartu tidak mengubah pilihan avatar di profil siswa.
+- Untuk mencoba tanpa akun, buka [contoh kartu di kelas demo](https://kalistra-web.onrender.com/?demo=1#/siswa). Kartu demo ditandai khusus dan hanya mengarah ke demo.
+
 ## Batas prototipe
 
 Guru masuk lewat Supabase Auth. Server memeriksa identitas dan kepemilikan kelas untuk setiap tindakan. Lima akun contoh hanya berlaku di demo lokal. Gunakan data fiktif untuk demonstrasi.
@@ -100,6 +108,7 @@ bun index.ts
 ~~~sh
 bun run check
 bun run build
+bun test tests/
 cd backend
 bun test
 ./node_modules/.bin/tsc --noEmit
